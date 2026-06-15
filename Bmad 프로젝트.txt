@@ -1,0 +1,36 @@
+Analyst / Mary — 아이디어 정리, 브레인스토밍, 시장조사, 브리프
+Product Manager / John — PRD, Epic/Story, 구현 준비성 체크
+Architect / Winston — 기술 아키텍처 설계
+Developer / Amelia — Story 구현, Quick Dev, 코드 리뷰, 테스트 생성
+UX Designer / Sally — UX 설계
+Technical Writer / Paige — 문서 작성, 다이어그램, 설명 문서
+
+DB 없이도 1차 구현 가능한가?
+Mock 생성과 실제 AI API 연결이 분리되어 있는가?
+사진 업로드가 너무 복잡하게 설계되지 않았는가?
+Story 1.1부터 바로 구현 가능한 폴더 구조가 있는가?
+
+1. 전체 흐름
+
+너는 이렇게 하면 돼.
+
+1단계: 네가 직접 기획 초안 작성
+아직 BMAD나 Codex에 넣기 전에, “내가 뭘 만들고 싶은지”를 사람 말로 정리한다.
+
+2단계: BMAD Analyst/PM으로 기획안 정리
+BMAD의 Analyst는 브레인스토밍, 시장조사, 프로젝트 브리프 쪽이고, PM은 PRD 생성/검증, Epic/Story 생성 쪽 역할을 한다.
+
+3단계: PRD 생성
+PRD는 제품 요구사항 문서. 즉, “이 앱은 누구를 위해, 어떤 문제를, 어떤 기능으로 해결하는가”를 명확히 하는 문서다.
+
+4단계: MVP 범위 자르기
+기능을 전부 넣지 말고, “진짜 검증해야 하는 핵심 기능 1~3개”만 남긴다.
+
+5단계: BMAD Architect로 기술 설계
+DB, API, 화면, 인증, 배포 방식 등을 정한다.
+
+6단계: Story 단위로 Codex에게 구현시키기
+Codex에게 “전체 앱 만들어줘”가 아니라, “Story 1: 로그인 없이 대시보드 mock 화면 구현”처럼 작게 맡긴다.
+
+
+

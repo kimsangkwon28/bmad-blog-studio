@@ -21,11 +21,10 @@
   color: var(--color-muted);
 }
 
-.formPlaceholder {
+.formSection {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
+  gap: 16px;
 }
 
 .selectedType {
@@ -33,6 +32,7 @@
 }
 
 .backButton {
+  align-self: flex-start;
   border: none;
   background: none;
   padding: 0;

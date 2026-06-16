@@ -1,0 +1,88 @@
+/* CommonFields — 공통 입력 폼(키워드·톤·강조). 세로 스택, 데스크톱 우선 + 모바일 대응. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.required {
+  color: #c0392b;
+}
+
+.optional {
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.help {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #c0392b;
+}
+
+.tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tone {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.toneLabel {
+  font-size: 0.92rem;
+}
+
+.toneDesc {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}

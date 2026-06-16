@@ -1,0 +1,13 @@
+// constants/disclaimers.ts — 면책·비보장 안내 문구 (NFR-6 규칙 분리)
+// Story 1.3에서 생성, Story 5.3(결과 화면 강조)이 재사용한다.
+// 문구의 단일 출처(single source of truth) — 컴포넌트/화면에 하드코딩 금지.
+
+export const DISCLAIMERS = {
+  /** 결과의 성격: 초안이며 사용자가 확인·수정해야 함 (PRD AC-13.1) */
+  draft: "결과는 초안이며 직접 확인·수정이 필요합니다.",
+  /** 검색 상위노출 비보장 (PRD FR-13 / AC-13.4) */
+  noRankingGuarantee: "검색 상위노출을 보장하지 않습니다.",
+} as const;
+
+/** 상단/하단 배너용 한 줄 요약 (전 화면 고정 노출) */
+export const DISCLAIMER_SUMMARY = `${DISCLAIMERS.draft} ${DISCLAIMERS.noRankingGuarantee}`;

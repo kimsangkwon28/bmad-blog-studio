@@ -30,3 +30,32 @@
   font-size: 0.9rem;
   color: var(--color-muted);
 }
+
+.formPlaceholder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.selectedType {
+  font-size: 1.05rem;
+}
+
+.backButton {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.backButton:hover {
+  color: var(--color-text);
+}
+
+.backButton:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}

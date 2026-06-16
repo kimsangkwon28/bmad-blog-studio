@@ -1,11 +1,13 @@
 "use client";
 
-// Story 1.2: 글 유형 선택 화면(select) ↔ 입력 단계 placeholder(form) 상태 머신.
-// 면책 배너 상수화는 Story 1.3, 실제 입력 폼은 Epic 2에서.
+// 글 유형 선택 화면(select) ↔ 입력 단계(form) 상태 머신.
+// 면책 배너는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3).
+// Story 2.1: form 화면에 공통 입력(CommonFields) 장착. 유형별 폼/생성 버튼은 이후 Story.
 import { useState } from "react";
-import type { BlogType } from "@/types";
+import type { BlogType, CommonInput } from "@/types";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
+import CommonFields from "@/components/forms/CommonFields";
 import styles from "./page.module.css";
 
 // UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
@@ -16,6 +18,12 @@ type ScreenState = "select" | "form" | "loading" | "result" | "error";
 export default function Home() {
   const [screen, setScreen] = useState<ScreenState>("select");
   const [blogType, setBlogType] = useState<BlogType | null>(null);
+  // 공통 입력은 컨테이너에 보관 → 유형 전환·재생성 시 보존(AC-3.3).
+  const [commonInput, setCommonInput] = useState<CommonInput>({
+    keywords: [],
+    tone: null,
+    emphasis: "",
+  });
 
   const handleSelect = (type: BlogType) => {
     setBlogType(type);

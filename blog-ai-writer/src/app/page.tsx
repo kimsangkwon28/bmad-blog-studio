@@ -32,21 +32,18 @@ export default function Home() {
         만들어 드립니다.
       </p>
 
-      {/* PRD AC-13.1 기초 안내 (Story 1.3에서 disclaimers 상수로 승격 예정) */}
-      <p className={styles.notice}>
-        결과는 <strong>초안</strong>이며 직접 확인·수정이 필요합니다. 검색
-        상위노출을 보장하지 않습니다.
-      </p>
+      {/* 면책·비보장 안내는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3). */}
 
       {screen === "select" && <TypeSelector onSelect={handleSelect} selected={blogType} />}
 
       {screen === "form" && blogType !== null && (
-        <section className={styles.formPlaceholder}>
+        <section className={styles.formSection}>
           <p className={styles.selectedType}>
             선택한 유형: <strong>{selectedLabel}</strong>
           </p>
+          <CommonFields value={commonInput} onChange={setCommonInput} />
           <p className={styles.status}>
-            입력 폼은 다음 단계(Epic 2)에서 추가됩니다.
+            유형별 항목·생성 버튼은 다음 단계에서 추가됩니다.
           </p>
           <button
             type="button"

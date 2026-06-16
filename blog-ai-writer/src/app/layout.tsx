@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import DisclaimerBanner from "@/components/DisclaimerBanner";
 
 export const metadata: Metadata = {
   title: "네이버 블로그 AI 글쓰기 도구",
@@ -14,7 +15,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body>
+        <DisclaimerBanner />
+        {children}
+      </body>
     </html>
   );
 }

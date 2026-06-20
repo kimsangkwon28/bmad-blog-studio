@@ -3,7 +3,7 @@
 // components/forms/ImageUploader.tsx — 사진 업로드/썸네일/삭제/순서변경(Story 2.4).
 // 제어 컴포넌트(value: File[] + onChange). 사진은 클라이언트 메모리 미리보기 전용 —
 // 외부(Claude 포함) 전송 없음(NFR-3). 순서 변경은 위/아래 버튼(라이브러리 미도입 원칙).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   IMAGE_CONSTRAINTS,
   IMAGE_ACCEPT,
@@ -29,7 +29,11 @@ function applyConstraints(
   let total = existing.reduce((sum, f) => sum + f.size, 0);
 
   for (const file of incoming) {
-    if (!IMAGE_CONSTRAINTS.acceptedTypes.includes(file.type as never)) {
+    if (
+      !(IMAGE_CONSTRAINTS.acceptedTypes as readonly string[]).includes(
+        file.type,
+      )
+    ) {
       error = "jpg/jpeg/png/webp 형식만 업로드할 수 있습니다.";
       continue;
     }
@@ -55,15 +59,18 @@ function applyConstraints(
 
 export default function ImageUploader({ value, onChange }: ImageUploaderProps) {
   const [error, setError] = useState<string | null>(null);
-  const [urls, setUrls] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // 썸네일 Object URL 생성/정리(언마운트·목록 변경 시 revoke → 메모리 누수 방지).
-  useEffect(() => {
-    const next = value.map((f) => URL.createObjectURL(f));
-    setUrls(next);
-    return () => next.forEach((u) => URL.revokeObjectURL(u));
-  }, [value]);
+  // 썸네일 Object URL — value와 같은 렌더에서 동기 계산(useEffect 지연으로 인한
+  // 깨진 이미지 깜빡임·순서변경 시 불일치 방지). 이전 배치는 effect cleanup에서 revoke(메모리 누수 방지).
+  const urls = useMemo(
+    () => value.map((f) => URL.createObjectURL(f)),
+    [value],
+  );
+  useEffect(
+    () => () => urls.forEach((u) => URL.revokeObjectURL(u)),
+    [urls],
+  );
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(e.target.files ?? []);
@@ -86,6 +93,7 @@ export default function ImageUploader({ value, onChange }: ImageUploaderProps) {
     const next = [...value];
     [next[idx], next[target]] = [next[target], next[idx]];
     onChange(next);
+    setError(null);
   };
 
   return (

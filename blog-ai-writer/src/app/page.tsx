@@ -17,6 +17,8 @@ import CommonFields from "@/components/forms/CommonFields";
 import RestaurantForm from "@/components/forms/RestaurantForm";
 import ProductForm from "@/components/forms/ProductForm";
 import ImageUploader from "@/components/forms/ImageUploader";
+import GenerateButton from "@/components/forms/GenerateButton";
+import { validateInput } from "@/lib/validateInput";
 import styles from "./page.module.css";
 
 // UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
@@ -61,6 +63,20 @@ export default function Home() {
     setScreen("form");
   };
 
+  // 공유 검증(단일 출처) — 생성 버튼 활성/비활성 결정(Story 2.5).
+  const { valid, missing } = validateInput({
+    blogType,
+    common: commonInput,
+    restaurant: restaurantInput,
+    product: productInput,
+  });
+
+  // 실제 생성 호출은 Epic 3(Story 3.4)에서 상태 머신(loading→result)에 연결.
+  // 이번 Story는 활성/비활성 검증까지 — placeholder.
+  const handleGenerate = () => {
+    // Epic 3: setScreen("loading"); 생성 호출; 결과 반영.
+  };
+
   const selectedLabel = BLOG_TYPES.find((o) => o.value === blogType)?.label;
 
   return (
@@ -92,9 +108,12 @@ export default function Home() {
           )}
           {/* 사진 업로드는 두 유형 공통(Story 2.4). 외부 전송 없음. */}
           <ImageUploader value={images} onChange={setImages} />
-          <p className={styles.status}>
-            생성 버튼은 다음 단계에서 추가됩니다.
-          </p>
+          {/* 생성 버튼(Story 2.5) — 필수 충족 시에만 활성. 실제 생성은 Epic 3. */}
+          <GenerateButton
+            disabled={!valid}
+            missing={missing}
+            onGenerate={handleGenerate}
+          />
           <button
             type="button"
             className={styles.backButton}

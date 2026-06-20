@@ -1,0 +1,56 @@
+/* ProductForm — 제품 리뷰/홍보 전용 입력 폼. 세로 스택, 데스크톱 우선 + 모바일 대응.
+   CommonFields/RestaurantForm.module.css와 동일 결의 필드 스타일.
+   ※ 폼 3개째 — 공유 formStyles.module.css 추출 후보(회귀 위험 분리 위해 별도 리팩터로). */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.required {
+  color: #c0392b;
+}
+
+.optional {
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #c0392b;
+}

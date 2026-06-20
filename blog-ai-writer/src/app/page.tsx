@@ -2,13 +2,20 @@
 
 // 글 유형 선택 화면(select) ↔ 입력 단계(form) 상태 머신.
 // 면책 배너는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3).
-// Story 2.1: form 화면에 공통 입력(CommonFields) 장착. 유형별 폼/생성 버튼은 이후 Story.
+// Story 2.1: form 화면에 공통 입력(CommonFields) 장착.
+// Story 2.2: 맛집 폼(RestaurantForm) 유형 분기. Story 2.3: 제품 폼(ProductForm) 유형 분기. 생성 버튼은 이후 Story.
 import { useState } from "react";
-import type { BlogType, CommonInput, RestaurantInput } from "@/types";
+import type {
+  BlogType,
+  CommonInput,
+  RestaurantInput,
+  ProductInput,
+} from "@/types";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
 import CommonFields from "@/components/forms/CommonFields";
 import RestaurantForm from "@/components/forms/RestaurantForm";
+import ProductForm from "@/components/forms/ProductForm";
 import styles from "./page.module.css";
 
 // UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
@@ -34,6 +41,16 @@ export default function Home() {
     atmosphere: "",
     highlights: "",
     recommendedFor: "",
+  });
+  // 제품 입력도 컨테이너에 보관 → 유형 전환 시 보존(AC-6).
+  const [productInput, setProductInput] = useState<ProductInput>({
+    productName: "",
+    category: "",
+    pros: "",
+    usagePurpose: "",
+    usageContext: "",
+    recommendedFor: "",
+    brandOrStore: "",
   });
 
   const handleSelect = (type: BlogType) => {
@@ -67,7 +84,9 @@ export default function Home() {
               onChange={setRestaurantInput}
             />
           )}
-          {/* 제품 유형 폼은 Story 2.3 */}
+          {blogType === "product" && (
+            <ProductForm value={productInput} onChange={setProductInput} />
+          )}
           <p className={styles.status}>
             생성 버튼은 다음 단계에서 추가됩니다.
           </p>

@@ -27,3 +27,15 @@ export interface RestaurantInput {
   highlights?: string; // 맛/서비스/공간 강조점 (선택)
   recommendedFor?: string; // 추천 대상 (선택)
 }
+
+// 제품 리뷰/홍보 전용 입력 (Story 2.3). 필수: productName/category/pros (PRD FR-4).
+// 편집 중에는 필수 필드도 빈 문자열일 수 있다(검증은 인라인 오류·Story 2.5 validateInput 담당).
+export interface ProductInput {
+  productName: string; // 제품명 ★필수
+  category: string; // 제품 카테고리 ★필수
+  pros: string; // 장점 ★필수
+  usagePurpose?: string; // 사용 목적 (선택)
+  usageContext?: string; // 사용 상황 (선택)
+  recommendedFor?: string; // 추천 대상 (선택)
+  brandOrStore?: string; // 구매처 또는 브랜드명 (선택)
+}

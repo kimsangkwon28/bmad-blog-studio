@@ -1,4 +1,15 @@
-/* TagList — 태그 칩 목록(Story 3.2). */
+/* TagList — 태그 칩 목록(Story 3.2) + 일괄 복사(Story 3.3). */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .list {
   list-style: none;
   display: flex;

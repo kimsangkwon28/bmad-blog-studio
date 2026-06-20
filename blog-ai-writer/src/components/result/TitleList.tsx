@@ -1,8 +1,9 @@
 "use client";
 
-// components/result/TitleList.tsx — 제목 후보 3개(Story 3.2). 표시 전용.
-// DraftResult.titles 튜플([string,string,string])을 번호형 목록으로 렌더.
+// components/result/TitleList.tsx — 제목 후보 3개(Story 3.2) + 개별/일괄 복사(Story 3.3).
+// 일괄 복사 평문은 줄바꿈(\n) 구분. 개별 복사는 해당 제목 1개.
 import type { DraftResult } from "@/types";
+import CopyButton from "./CopyButton";
 import styles from "./TitleList.module.css";
 
 interface TitleListProps {
@@ -11,12 +12,18 @@ interface TitleListProps {
 
 export default function TitleList({ titles }: TitleListProps) {
   return (
-    <ol className={styles.list}>
-      {titles.map((title, i) => (
-        <li key={i} className={styles.item}>
-          {title}
-        </li>
-      ))}
-    </ol>
+    <div className={styles.wrapper}>
+      <div className={styles.toolbar}>
+        <CopyButton text={titles.join("\n")} label="제목 전체 복사" />
+      </div>
+      <ol className={styles.list}>
+        {titles.map((title, i) => (
+          <li key={i} className={styles.item}>
+            <span className={styles.text}>{title}</span>
+            <CopyButton text={title} label="복사" />
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

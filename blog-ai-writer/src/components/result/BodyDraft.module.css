@@ -1,4 +1,15 @@
-/* BodyDraft — 본문 초안(Story 3.2). 줄바꿈 보존(pre-wrap). */
+/* BodyDraft — 본문 초안(Story 3.2). 줄바꿈 보존(pre-wrap) + 복사 버튼(Story 3.3). */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .body {
   white-space: pre-wrap;
   word-break: break-word;

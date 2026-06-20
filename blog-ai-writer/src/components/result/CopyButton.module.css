@@ -1,0 +1,31 @@
+/* CopyButton — 재사용 복사 버튼(Story 3.3). */
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #f4f4f4;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.status {
+  font-size: 0.8rem;
+  color: #c0392b;
+}

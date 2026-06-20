@@ -68,3 +68,33 @@ export interface Feedback {
   isPublishable: boolean | number; // ② 약간 수정해 올릴 수 있는가
   willReuse: boolean | number; // ③ 다시 사용할 의향
 }
+
+// 가드레일 경고 (Soft Warning 전용, Architecture §3). 생성/스캔 로직은 Epic 5 소관 — 여기선 타입만.
+export interface Warning {
+  type: "exaggeration" | "false_review" | "ranking_guarantee";
+  phrase: string; // 감지된 표현
+  message: string; // 사용자 안내(한국어)
+}
+
+// /api/generate 성공 응답 (Story 3.4). warnings는 Epic 5에서 채움 → optional(비파괴 확장).
+export interface GenerateResponse {
+  result: DraftResult;
+  warnings?: Warning[];
+}
+
+// /api/generate 오류 응답 (Story 3.4). message는 한국어.
+export interface ErrorResponse {
+  error: {
+    code: ApiErrorCode;
+    message: string;
+  };
+}
+
+// 오류 코드 유니온 (Architecture §3/§5). 일부 코드는 Epic 4/5에서 비로소 사용된다.
+export type ApiErrorCode =
+  | "INVALID_INPUT" // 필수값 누락
+  | "BLOCKED_CATEGORY" // 금지 업종 (Epic 5)
+  | "MISSING_API_KEY" // 키 없음 (Epic 4)
+  | "UPSTREAM_FAILED" // Claude 호출 실패
+  | "PARSE_FAILED" // 응답 파싱 실패 (Epic 4)
+  | "TIMEOUT"; // 타임아웃 (Epic 4)

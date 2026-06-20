@@ -2,7 +2,7 @@
 
 // 화면 상태 머신(select→form→loading→result/error). 면책 배너는 layout.tsx가 전 화면 고정 노출(Story 1.3).
 // Story 2.x: 폼/검증. Story 3.4: /api/generate 연결 + loading/result/error + 재생성/입력 보존.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type {
   BlogType,
   CommonInput,
@@ -58,6 +58,8 @@ export default function Home() {
   const [result, setResult] = useState<DraftResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // 동기 중복 호출 가드(Story 3.4 리뷰 수정) — isLoading 상태보다 즉시 반영.
+  const inFlightRef = useRef(false);
 
   const handleSelect = (type: BlogType) => {
     setBlogType(type);
@@ -74,9 +76,12 @@ export default function Home() {
 
   // 생성 호출(재생성도 동일). 입력은 초기화하지 않는다(보존).
   const handleGenerate = async () => {
-    if (isLoading || !valid || blogType === null || commonInput.tone === null) {
-      return; // 중복 호출/미충족 방어(AC-2)
+    // 동기 in-flight 가드(useRef) — isLoading 클로저 기반 가드는 같은 틱 더블클릭을
+    // 막지 못한다(상태 갱신은 비동기). ref는 즉시 반영되어 중복 호출을 확실히 차단(AC-2).
+    if (inFlightRef.current || !valid || blogType === null || commonInput.tone === null) {
+      return;
     }
+    inFlightRef.current = true;
     const input: DraftInput = {
       blogType,
       keywords: commonInput.keywords,
@@ -101,6 +106,15 @@ export default function Home() {
         throw new Error(e?.error?.message ?? "생성에 실패했습니다.");
       }
       const data = await res.json();
+      // 응답 형태 방어(200이어도 본문이 망가졌을 수 있음) → 결과 화면 렌더 전 검증.
+      if (
+        !data?.result ||
+        !Array.isArray(data.result.titles) ||
+        data.result.titles.length !== 3 ||
+        typeof data.result.body !== "string"
+      ) {
+        throw new Error("생성 결과를 불러오지 못했습니다. 다시 시도해 주세요.");
+      }
       setResult(data.result as DraftResult);
       setScreen("result");
     } catch (e) {
@@ -110,6 +124,7 @@ export default function Home() {
       setScreen("error");
     } finally {
       setIsLoading(false);
+      inFlightRef.current = false;
     }
   };
 

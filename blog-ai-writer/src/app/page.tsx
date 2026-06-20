@@ -16,6 +16,7 @@ import TypeSelector from "@/components/TypeSelector";
 import CommonFields from "@/components/forms/CommonFields";
 import RestaurantForm from "@/components/forms/RestaurantForm";
 import ProductForm from "@/components/forms/ProductForm";
+import ImageUploader from "@/components/forms/ImageUploader";
 import styles from "./page.module.css";
 
 // UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
@@ -52,6 +53,8 @@ export default function Home() {
     recommendedFor: "",
     brandOrStore: "",
   });
+  // 사진(Story 2.4)도 컨테이너에 보관 → 유형 전환 시 보존. 외부 전송 없음(미리보기 전용).
+  const [images, setImages] = useState<File[]>([]);
 
   const handleSelect = (type: BlogType) => {
     setBlogType(type);
@@ -87,6 +90,8 @@ export default function Home() {
           {blogType === "product" && (
             <ProductForm value={productInput} onChange={setProductInput} />
           )}
+          {/* 사진 업로드는 두 유형 공통(Story 2.4). 외부 전송 없음. */}
+          <ImageUploader value={images} onChange={setImages} />
           <p className={styles.status}>
             생성 버튼은 다음 단계에서 추가됩니다.
           </p>

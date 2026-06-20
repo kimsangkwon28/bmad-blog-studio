@@ -39,3 +39,32 @@ export interface ProductInput {
   recommendedFor?: string; // 추천 대상 (선택)
   brandOrStore?: string; // 구매처 또는 브랜드명 (선택)
 }
+
+// 생성 시점 확정 입력 (Story 3.1, Architecture §3). 사진 미포함 — 서버로 전송하지 않는다.
+// CommonInput(편집 상태, tone null 가능)과 달리 DraftInput.tone은 검증 통과 후의 확정 Tone이다.
+// 편집 상태 → DraftInput 조립은 Story 3.4(라우트 연결)에서 수행한다.
+export interface DraftInput {
+  blogType: BlogType;
+  keywords: string[]; // 핵심 키워드 (1개 이상 필수)
+  tone: Tone; // 확정 톤
+  emphasis?: string; // 강조하고 싶은 내용 (선택)
+  restaurant?: RestaurantInput; // blogType === 'restaurant'
+  product?: ProductInput; // blogType === 'product'
+}
+
+// 생성 결과 (Story 3.1, Architecture §3). Mock과 Claude가 동일하게 채우는 고정 계약.
+// 길이 목표(PRD FR-7): body 1,200~1,800자 / titles 3 / tags 5~10 / revisionGuide 2~4.
+export interface DraftResult {
+  titles: [string, string, string]; // 제목 후보 정확히 3개(튜플로 강제, AC-6.1)
+  body: string; // 본문 초안(줄바꿈 보존 평문)
+  tags: string[]; // 키워드/태그 5~10개
+  revisionGuide: string[]; // 수정 가이드 2~4개
+}
+
+// FR-15 결과 피드백 (3문항, Story 3.5). MVP는 DB 미저장 — console/log 또는 추후 연결.
+// thumbs(boolean) 또는 1~5점(number) 둘 다 허용(Architecture §3/§16).
+export interface Feedback {
+  isNatural: boolean | number; // ① 글이 자연스러운가
+  isPublishable: boolean | number; // ② 약간 수정해 올릴 수 있는가
+  willReuse: boolean | number; // ③ 다시 사용할 의향
+}

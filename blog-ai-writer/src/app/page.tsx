@@ -4,10 +4,11 @@
 // 면책 배너는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3).
 // Story 2.1: form 화면에 공통 입력(CommonFields) 장착. 유형별 폼/생성 버튼은 이후 Story.
 import { useState } from "react";
-import type { BlogType, CommonInput } from "@/types";
+import type { BlogType, CommonInput, RestaurantInput } from "@/types";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
 import CommonFields from "@/components/forms/CommonFields";
+import RestaurantForm from "@/components/forms/RestaurantForm";
 import styles from "./page.module.css";
 
 // UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
@@ -23,6 +24,16 @@ export default function Home() {
     keywords: [],
     tone: null,
     emphasis: "",
+  });
+  // 맛집 입력도 컨테이너에 보관 → 유형 전환 시 보존(AC-6).
+  const [restaurantInput, setRestaurantInput] = useState<RestaurantInput>({
+    placeName: "",
+    region: "",
+    menus: "",
+    visitPurpose: "",
+    atmosphere: "",
+    highlights: "",
+    recommendedFor: "",
   });
 
   const handleSelect = (type: BlogType) => {
@@ -50,8 +61,15 @@ export default function Home() {
             선택한 유형: <strong>{selectedLabel}</strong>
           </p>
           <CommonFields value={commonInput} onChange={setCommonInput} />
+          {blogType === "restaurant" && (
+            <RestaurantForm
+              value={restaurantInput}
+              onChange={setRestaurantInput}
+            />
+          )}
+          {/* 제품 유형 폼은 Story 2.3 */}
           <p className={styles.status}>
-            유형별 항목·생성 버튼은 다음 단계에서 추가됩니다.
+            생성 버튼은 다음 단계에서 추가됩니다.
           </p>
           <button
             type="button"

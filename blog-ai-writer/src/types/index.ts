@@ -15,3 +15,15 @@ export interface CommonInput {
   tone: Tone | null;
   emphasis: string; // 선택. 미입력 시 ''.
 }
+
+// 맛집/카페 전용 입력 (Story 2.2). 필수: placeName/region/menus (PRD FR-4).
+// 편집 중에는 필수 필드도 빈 문자열일 수 있다(검증은 인라인 오류·Story 2.5 validateInput 담당).
+export interface RestaurantInput {
+  placeName: string; // 장소명 ★필수
+  region: string; // 지역명 ★필수
+  menus: string; // 메뉴명(쉼표 구분 표현) ★필수
+  visitPurpose?: string; // 방문 목적 (선택)
+  atmosphere?: string; // 분위기 (선택)
+  highlights?: string; // 맛/서비스/공간 강조점 (선택)
+  recommendedFor?: string; // 추천 대상 (선택)
+}

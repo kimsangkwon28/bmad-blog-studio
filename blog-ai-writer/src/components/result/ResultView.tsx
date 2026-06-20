@@ -8,6 +8,7 @@ import TitleList from "./TitleList";
 import BodyDraft from "./BodyDraft";
 import TagList from "./TagList";
 import RevisionGuide from "./RevisionGuide";
+import FeedbackWidget from "./FeedbackWidget";
 import styles from "./ResultView.module.css";
 
 interface ResultViewProps {
@@ -36,6 +37,9 @@ export default function ResultView({ result }: ResultViewProps) {
         <h2 className={styles.heading}>수정 가이드</h2>
         <RevisionGuide guide={result.revisionGuide} />
       </section>
+
+      {/* FR-15 결과 피드백(Story 3.5) — 결과 화면 하단. */}
+      <FeedbackWidget />
     </div>
   );
 }

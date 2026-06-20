@@ -1,0 +1,94 @@
+/* FeedbackWidget — FR-15 결과 피드백 3문항(Story 3.5). */
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: #f6f6f6;
+  border-radius: 8px;
+}
+
+.heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.questions {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  font-size: 0.95rem;
+}
+
+.choices {
+  display: inline-flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.choice {
+  width: 40px;
+  height: 36px;
+  font-size: 1.1rem;
+  background: #fff;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: #efefef;
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.selected {
+  border-color: var(--color-text);
+  background: #e7efff;
+}
+
+.submit {
+  align-self: flex-start;
+  padding: 8px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: var(--color-text);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.submit:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.submit:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.thanks {
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}

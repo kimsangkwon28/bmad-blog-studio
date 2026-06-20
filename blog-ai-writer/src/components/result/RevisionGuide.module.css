@@ -1,0 +1,24 @@
+/* RevisionGuide — 수정 가이드 항목형 목록(Story 3.2). */
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  position: relative;
+  padding: 8px 12px 8px 28px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  background: #fff8e1;
+  border-radius: 8px;
+}
+
+.item::before {
+  content: "✓";
+  position: absolute;
+  left: 10px;
+  color: var(--color-muted);
+  font-weight: 700;
+}

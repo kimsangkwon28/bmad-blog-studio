@@ -1,0 +1,15 @@
+/* TagList — 태그 칩 목록(Story 3.2). */
+.list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  color: var(--color-text);
+  background: #eef3ff;
+  border-radius: 999px;
+}

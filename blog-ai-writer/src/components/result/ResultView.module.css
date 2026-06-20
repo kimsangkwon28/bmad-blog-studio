@@ -1,0 +1,17 @@
+/* ResultView — 결과 컨테이너 레이아웃(Story 3.2). */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.heading {
+  font-size: 1.15rem;
+  font-weight: 700;
+}

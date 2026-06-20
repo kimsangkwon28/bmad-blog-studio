@@ -1,0 +1,25 @@
+/* TitleList — 제목 후보 3개 번호형 목록(Story 3.2). */
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  counter-increment: title;
+  padding: 10px 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  background: #f6f6f6;
+  border-radius: 8px;
+}
+
+.item::before {
+  content: counter(title) ". ";
+  color: var(--color-muted);
+}
+
+.list {
+  counter-reset: title;
+}

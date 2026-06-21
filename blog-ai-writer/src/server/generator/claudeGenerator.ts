@@ -62,10 +62,16 @@ export const claudeGenerator: DraftGenerator = {
     } catch (e) {
       // 이미 분류된 오류(TIMEOUT/PARSE_FAILED 등)는 코드 보존. 그 외 SDK/네트워크 예외만 UPSTREAM으로 래핑.
       if (e instanceof GeneratorError) throw e;
-      throw new GeneratorError(
-        "UPSTREAM_FAILED",
-        e instanceof Error ? e.message : "Claude 호출 중 알 수 없는 오류.",
-      );
+      // 서버 콘솔에 실제 원인을 남긴다(진단용). SDK 오류 메시지에는 키가 포함되지 않는다.
+      // 클라이언트 응답에는 노출되지 않음(라우트가 일반 메시지로 매핑).
+      const detail =
+        e instanceof Anthropic.APIError
+          ? `${e.constructor.name} status=${e.status} type=${e.type ?? "?"} message=${e.message}`
+          : e instanceof Error
+            ? `${e.name}: ${e.message}`
+            : String(e);
+      console.error("[claudeGenerator] Claude 호출 실패:", detail);
+      throw new GeneratorError("UPSTREAM_FAILED", detail);
     }
   },
 };

@@ -14,6 +14,7 @@ import type {
 } from "@/types";
 import { validateInput } from "@/lib/validateInput";
 import { getGenerator } from "@/server/generator";
+import { GeneratorError } from "@/server/generator/GeneratorError";
 
 const VALID_TONES: readonly Tone[] = [
   "natural",
@@ -34,6 +35,46 @@ function asObject(v: unknown): Record<string, unknown> {
 function err(code: ApiErrorCode, message: string, status: number) {
   const body: ErrorResponse = { error: { code, message } };
   return NextResponse.json(body, { status });
+}
+
+// 생성기 오류 → HTTP 상태 + 사용자용 한국어 메시지 매핑(Architecture §5·§11).
+// 내부 e.message(디버그/키/스택)는 절대 응답에 싣지 않는다 — 사용자 메시지만.
+// Story 4.4: generator 발 전체 코드 분류(MISSING_API_KEY/TIMEOUT/PARSE_FAILED/UPSTREAM_FAILED).
+function mapGeneratorError(e: unknown) {
+  if (e instanceof GeneratorError) {
+    switch (e.code) {
+      case "MISSING_API_KEY":
+        return err(
+          "MISSING_API_KEY",
+          "서버에 API 키가 설정되지 않았습니다. 관리자에게 문의하세요.",
+          500,
+        );
+      case "TIMEOUT":
+        return err(
+          "TIMEOUT",
+          "생성이 시간 내에 끝나지 않았습니다. 잠시 후 다시 시도해 주세요.",
+          504,
+        );
+      case "PARSE_FAILED":
+        return err(
+          "PARSE_FAILED",
+          "생성 결과를 해석하지 못했습니다. 다시 시도해 주세요.",
+          502,
+        );
+      case "UPSTREAM_FAILED":
+        return err(
+          "UPSTREAM_FAILED",
+          "생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",
+          502,
+        );
+    }
+  }
+  // GeneratorError가 아니거나 미분류 코드 → 기본 처리.
+  return err(
+    "UPSTREAM_FAILED",
+    "생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",
+    502,
+  );
 }
 
 export async function POST(req: Request) {
@@ -125,12 +166,8 @@ export async function POST(req: Request) {
     // Epic 5(Story 5.2): const warnings = postGenerationScan(result);
     const respBody: GenerateResponse = { result };
     return NextResponse.json(respBody);
-  } catch {
-    // Epic 4(Story 4.4): MISSING_API_KEY/UPSTREAM/PARSE/TIMEOUT 세분화.
-    return err(
-      "UPSTREAM_FAILED",
-      "생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.",
-      502,
-    );
+  } catch (e) {
+    // Story 4.1: MISSING_API_KEY 매핑 추가. UPSTREAM/PARSE/TIMEOUT 세분화는 Story 4.4.
+    return mapGeneratorError(e);
   }
 }

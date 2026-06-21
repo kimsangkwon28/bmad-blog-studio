@@ -1,0 +1,83 @@
+# generated: 2026-06-21
+# last_updated: 2026-06-22
+# project: Blog auto writing program
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: {project-root}/_bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+generated: 2026-06-21
+last_updated: 2026-06-22
+project: Blog auto writing program
+project_key: NOKEY
+tracking_system: file-system
+story_location: "{project-root}/_bmad-output/implementation-artifacts"
+
+development_status:
+  # Epic 1 — 프로젝트 기반 & 글 유형 선택
+  epic-1: done
+  1-1-local-webapp-scaffolding: done
+  1-2-blog-type-selection: done
+  1-3-common-layout-disclaimer-banner: done
+  epic-1-retrospective: optional
+
+  # Epic 2 — 입력 폼 (맛집/카페 · 제품 구분)
+  epic-2: done
+  2-1-common-input-fields: done
+  2-2-restaurant-input-form: done
+  2-3-product-input-form: done
+  2-4-image-upload: done
+  2-5-input-validation-generate-button: done
+  epic-2-retrospective: optional
+
+  # Epic 3 — Mock 결과 생성 & 출력
+  epic-3: done
+  3-1-mock-generation-service: done
+  3-2-result-view: done
+  3-3-copy-button: done
+  3-4-loading-and-regeneration: done
+  3-5-result-feedback: done
+  epic-3-retrospective: optional
+
+  # Epic 4 — 실제 Claude API 연결
+  epic-4: in-progress
+  4-1-backend-generate-api-route-key-management: review
+  4-2-prompt-builder: review
+  4-3-mock-to-real-generation: review
+  4-4-error-timeout-handling: review
+  epic-4-retrospective: optional
+
+  # Epic 5 — 안전장치 & 가드레일
+  epic-5: backlog
+  5-1-regulated-industry-hard-block: backlog
+  5-2-exaggeration-soft-warning: backlog
+  5-3-no-ranking-guarantee-disclaimer: backlog
+  epic-5-retrospective: optional

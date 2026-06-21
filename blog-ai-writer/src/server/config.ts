@@ -1,0 +1,18 @@
+// server/config.ts — Claude 생성 모델 설정 단일 출처(Story 4.1, Architecture §7).
+// 서버 전용 — 클라이언트에서 import 금지. 모델/파라미터/타임아웃은 반드시 이 한 곳에서만 관리(NFR-6).
+// 값은 PRD v2.1 Q10 + Architecture §7 확정값.
+
+export const GENERATION_CONFIG = {
+  // 기본 모델 확정. 환경변수로 오버라이드 가능(미설정 시 기본값).
+  model: process.env.CLAUDE_MODEL ?? "claude-sonnet-4-6",
+  // 본문 1,200~1,800자 + 제목3·태그·가이드를 한 번에 담기 위해 8192로 상향(PRD v2.1 확정).
+  maxTokens: 8192,
+  // temperature/top_p는 하나만 사용(둘 다 동시 조정 금지).
+  temperature: 0.7,
+  // 생성 호출 상한(ms). 초과 시 TIMEOUT 처리(Story 4.4).
+  timeoutMs: 30_000,
+  // structured JSON 출력 우선(프롬프트가 JSON만 내도록 지시 — Story 4.2/4.3).
+  useStructuredJson: true,
+  // assistant prefill 미사용(PRD v2.1 확정).
+  useAssistantPrefill: false,
+} as const;

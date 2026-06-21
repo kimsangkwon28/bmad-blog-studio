@@ -3,7 +3,7 @@ story_id: "1.2"
 story_key: "1-2-blog-type-selection"
 title: "글 유형 선택 화면"
 epic: "Epic 1 — 프로젝트 기반 & 글 유형 선택"
-status: ready-for-dev
+status: review
 priority: Must
 created: 2026-06-15
 author: John (PM)
@@ -250,3 +250,7 @@ claude-opus-4-8 (Amelia / bmad-agent-dev)
 - `blog-ai-writer/src/components/TypeSelector.module.css` [C]
 - `blog-ai-writer/src/app/page.tsx` [M]
 - `blog-ai-writer/src/app/page.module.css` [M]
+
+### Review Findings (코드 리뷰 2026-06-20, 스토리 1-1~2-2 일괄)
+
+- [x] [Review][Defer] TypeSelector 카드 테두리 토큰 의미 불일치 [`blog-ai-writer/src/components/TypeSelector.module.css:319,338-340`] — 면책 배너용 `--color-notice-border`를 카드/포커스 테두리에 재사용. 동작 정상이나 토큰 결합으로 유지보수성 저하. 중립 토큰(`--color-border`) 권장. deferred(저우선 품질, 비차단). 상세: `deferred-work.md`.

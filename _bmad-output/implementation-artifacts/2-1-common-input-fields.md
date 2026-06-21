@@ -294,3 +294,7 @@ claude-opus-4-8 (Amelia / bmad-agent-dev)
 ### Change Log
 
 - 2026-06-16 — Story 2.1 구현: 공통 입력 폼(키워드·톤·강조) + `tones.ts` 상수 + `CommonInput` 타입. `page.tsx` form 화면 placeholder를 `CommonFields`로 교체(입력 상태 컨테이너 보관). tsc/lint/build 게이트 통과. (Amelia)
+
+### Review Findings (코드 리뷰 2026-06-20, 스토리 1-1~2-2 일괄)
+
+- [x] [Review][Defer] CommonFields controlled/uncontrolled 하이브리드 잠재 이슈 [`blog-ai-writer/src/components/forms/CommonFields.tsx:516`] — `rawKeywords`가 마운트 시 props로만 초기화. 현재 범위는 언마운트/재마운트로 재동기화되어 버그 없음. Epic 3 "재생성(prefill)" 흐름에서 부모가 마운트 중 keywords를 바꾸면 입력칸 미갱신 → 후속 Epic에서 `useEffect`/`key` 처리. deferred(후속 Epic 범위, 비차단). 상세: `deferred-work.md`.

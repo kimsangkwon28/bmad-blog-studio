@@ -1,0 +1,932 @@
+diff --git a/blog-ai-writer/next.config.mjs b/blog-ai-writer/next.config.mjs
+new file mode 100644
+index 0000000..d5456a1
+--- /dev/null
++++ b/blog-ai-writer/next.config.mjs
+@@ -0,0 +1,6 @@
++/** @type {import('next').NextConfig} */
++const nextConfig = {
++  reactStrictMode: true,
++};
++
++export default nextConfig;
+diff --git a/blog-ai-writer/package.json b/blog-ai-writer/package.json
+new file mode 100644
+index 0000000..701836e
+--- /dev/null
++++ b/blog-ai-writer/package.json
+@@ -0,0 +1,28 @@
++{
++  "name": "blog-ai-writer",
++  "version": "0.1.0",
++  "private": true,
++  "engines": {
++    "node": ">=18"
++  },
++  "scripts": {
++    "dev": "next dev",
++    "build": "next build",
++    "start": "next start",
++    "lint": "next lint",
++    "typecheck": "tsc --noEmit"
++  },
++  "dependencies": {
++    "next": "14.2.5",
++    "react": "18.3.1",
++    "react-dom": "18.3.1"
++  },
++  "devDependencies": {
++    "@types/node": "20.14.10",
++    "@types/react": "18.3.3",
++    "@types/react-dom": "18.3.0",
++    "eslint": "8.57.0",
++    "eslint-config-next": "14.2.5",
++    "typescript": "5.5.3"
++  }
++}
+diff --git a/blog-ai-writer/src/app/globals.css b/blog-ai-writer/src/app/globals.css
+new file mode 100644
+index 0000000..ec09149
+--- /dev/null
++++ b/blog-ai-writer/src/app/globals.css
+@@ -0,0 +1,28 @@
++:root {
++  --color-text: #1a1a1a;
++  --color-muted: #666;
++  --color-notice-bg: #fff8e1;
++  --color-notice-border: #f0d98c;
++}
++
++* {
++  box-sizing: border-box;
++  padding: 0;
++  margin: 0;
++}
++
++html,
++body {
++  max-width: 100vw;
++  overflow-x: hidden;
++}
++
++body {
++  color: var(--color-text);
++  background: #fff;
++  font-family:
++    -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
++    "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
++  line-height: 1.6;
++  -webkit-font-smoothing: antialiased;
++}
+diff --git a/blog-ai-writer/src/app/layout.tsx b/blog-ai-writer/src/app/layout.tsx
+new file mode 100644
+index 0000000..3567a38
+--- /dev/null
++++ b/blog-ai-writer/src/app/layout.tsx
+@@ -0,0 +1,24 @@
++import type { Metadata } from "next";
++import "./globals.css";
++import DisclaimerBanner from "@/components/DisclaimerBanner";
++
++export const metadata: Metadata = {
++  title: "네이버 블로그 AI 글쓰기 도구",
++  description:
++    "맛집/카페 리뷰와 제품 리뷰/홍보 글 초안을 만들어 주는 AI 글쓰기 도구 (MVP)",
++};
++
++export default function RootLayout({
++  children,
++}: {
++  children: React.ReactNode;
++}) {
++  return (
++    <html lang="ko">
++      <body>
++        <DisclaimerBanner />
++        {children}
++      </body>
++    </html>
++  );
++}
+diff --git a/blog-ai-writer/src/app/page.module.css b/blog-ai-writer/src/app/page.module.css
+new file mode 100644
+index 0000000..e9aa260
+--- /dev/null
++++ b/blog-ai-writer/src/app/page.module.css
+@@ -0,0 +1,51 @@
++.main {
++  max-width: 720px;
++  margin: 0 auto;
++  padding: 64px 24px;
++}
++
++.title {
++  font-size: 1.9rem;
++  font-weight: 700;
++  margin-bottom: 12px;
++}
++
++.subtitle {
++  font-size: 1.05rem;
++  color: var(--color-muted);
++  margin-bottom: 24px;
++}
++
++.status {
++  font-size: 0.9rem;
++  color: var(--color-muted);
++}
++
++.formSection {
++  display: flex;
++  flex-direction: column;
++  gap: 16px;
++}
++
++.selectedType {
++  font-size: 1.05rem;
++}
++
++.backButton {
++  align-self: flex-start;
++  border: none;
++  background: none;
++  padding: 0;
++  font-size: 0.95rem;
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.backButton:hover {
++  color: var(--color-text);
++}
++
++.backButton:focus-visible {
++  outline: 2px solid var(--color-text);
++  outline-offset: 2px;
++}
+diff --git a/blog-ai-writer/src/app/page.tsx b/blog-ai-writer/src/app/page.tsx
+new file mode 100644
+index 0000000..caa4c74
+--- /dev/null
++++ b/blog-ai-writer/src/app/page.tsx
+@@ -0,0 +1,85 @@
++"use client";
++
++// 글 유형 선택 화면(select) ↔ 입력 단계(form) 상태 머신.
++// 면책 배너는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3).
++// Story 2.1: form 화면에 공통 입력(CommonFields) 장착. 유형별 폼/생성 버튼은 이후 Story.
++import { useState } from "react";
++import type { BlogType, CommonInput, RestaurantInput } from "@/types";
++import { BLOG_TYPES } from "@/constants/blogTypes";
++import TypeSelector from "@/components/TypeSelector";
++import CommonFields from "@/components/forms/CommonFields";
++import RestaurantForm from "@/components/forms/RestaurantForm";
++import styles from "./page.module.css";
++
++// UI 상태 전용 타입(도메인 모델 아님 → types/index.ts에 넣지 않음).
++// 전체 유니온으로 선언해 Epic 3/4가 분기만 추가하면 되게 한다.
++// 이번 Story는 'select' | 'form'만 사용한다.
++type ScreenState = "select" | "form" | "loading" | "result" | "error";
++
++export default function Home() {
++  const [screen, setScreen] = useState<ScreenState>("select");
++  const [blogType, setBlogType] = useState<BlogType | null>(null);
++  // 공통 입력은 컨테이너에 보관 → 유형 전환·재생성 시 보존(AC-3.3).
++  const [commonInput, setCommonInput] = useState<CommonInput>({
++    keywords: [],
++    tone: null,
++    emphasis: "",
++  });
++  // 맛집 입력도 컨테이너에 보관 → 유형 전환 시 보존(AC-6).
++  const [restaurantInput, setRestaurantInput] = useState<RestaurantInput>({
++    placeName: "",
++    region: "",
++    menus: "",
++    visitPurpose: "",
++    atmosphere: "",
++    highlights: "",
++    recommendedFor: "",
++  });
++
++  const handleSelect = (type: BlogType) => {
++    setBlogType(type);
++    setScreen("form");
++  };
++
++  const selectedLabel = BLOG_TYPES.find((o) => o.value === blogType)?.label;
++
++  return (
++    <main className={styles.main}>
++      <h1 className={styles.title}>네이버 블로그 AI 글쓰기 도구</h1>
++      <p className={styles.subtitle}>
++        맛집/카페 리뷰와 제품 리뷰·홍보 글의 <strong>초안</strong>을 빠르게
++        만들어 드립니다.
++      </p>
++
++      {/* 면책·비보장 안내는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3). */}
++
++      {screen === "select" && <TypeSelector onSelect={handleSelect} selected={blogType} />}
++
++      {screen === "form" && blogType !== null && (
++        <section className={styles.formSection}>
++          <p className={styles.selectedType}>
++            선택한 유형: <strong>{selectedLabel}</strong>
++          </p>
++          <CommonFields value={commonInput} onChange={setCommonInput} />
++          {blogType === "restaurant" && (
++            <RestaurantForm
++              value={restaurantInput}
++              onChange={setRestaurantInput}
++            />
++          )}
++          {/* 제품 유형 폼은 Story 2.3 */}
++          <p className={styles.status}>
++            생성 버튼은 다음 단계에서 추가됩니다.
++          </p>
++          <button
++            type="button"
++            className={styles.backButton}
++            onClick={() => setScreen("select")}
++          >
++            ← 유형 바꾸기
++          </button>
++        </section>
++      )}
++    </main>
++  );
++}
+diff --git a/blog-ai-writer/src/components/.gitkeep b/blog-ai-writer/src/components/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/components/DisclaimerBanner.module.css b/blog-ai-writer/src/components/DisclaimerBanner.module.css
+new file mode 100644
+index 0000000..c25ae0d
+--- /dev/null
++++ b/blog-ai-writer/src/components/DisclaimerBanner.module.css
+@@ -0,0 +1,13 @@
++/* DisclaimerBanner — 전 화면 상단 고정 노출 면책 띠.
++   globals.css의 --color-notice-* 토큰 재사용. 데스크톱 우선 + 모바일 줄바꿈(NFR-8). */
++.banner {
++  margin: 0;
++  padding: 10px 24px;
++  text-align: center;
++  font-size: 0.88rem;
++  color: #7a5c00;
++  background: var(--color-notice-bg);
++  border-bottom: 1px solid var(--color-notice-border);
++  word-break: keep-all;
++  overflow-wrap: break-word;
++}
+diff --git a/blog-ai-writer/src/components/DisclaimerBanner.tsx b/blog-ai-writer/src/components/DisclaimerBanner.tsx
+new file mode 100644
+index 0000000..be93587
+--- /dev/null
++++ b/blog-ai-writer/src/components/DisclaimerBanner.tsx
+@@ -0,0 +1,13 @@
++// components/DisclaimerBanner.tsx — 면책·비보장 안내 (전 화면 고정 노출).
++// 상태·이벤트 없음 → 서버 컴포넌트('use client' 없음, AC-7). layout.tsx가 렌더.
++// 문구는 반드시 상수에서만 가져온다(AC-1).
++import { DISCLAIMER_SUMMARY } from "@/constants/disclaimers";
++import styles from "./DisclaimerBanner.module.css";
++
++export default function DisclaimerBanner() {
++  return (
++    <p className={styles.banner} role="note">
++      {DISCLAIMER_SUMMARY}
++    </p>
++  );
++}
+diff --git a/blog-ai-writer/src/components/TypeSelector.module.css b/blog-ai-writer/src/components/TypeSelector.module.css
+new file mode 100644
+index 0000000..c23cfd0
+--- /dev/null
++++ b/blog-ai-writer/src/components/TypeSelector.module.css
+@@ -0,0 +1,47 @@
++/* TypeSelector.module.css — 카드 레이아웃 (CSS Modules, 데스크톱 우선·반응형 줄바꿈) */
++.grid {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 16px;
++}
++
++.card {
++  flex: 1 1 240px;
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  text-align: left;
++  padding: 20px;
++  border: 1px solid var(--color-notice-border);
++  border-radius: 12px;
++  background: #fff;
++  cursor: pointer;
++  transition:
++    border-color 0.15s ease,
++    box-shadow 0.15s ease;
++}
++
++.card:hover {
++  border-color: var(--color-text);
++}
++
++.card:focus-visible {
++  outline: 2px solid var(--color-text);
++  outline-offset: 2px;
++}
++
++.card[aria-pressed="true"] {
++  border-color: var(--color-text);
++  box-shadow: 0 0 0 1px var(--color-text);
++}
++
++.label {
++  font-size: 1.1rem;
++  font-weight: 700;
++  color: var(--color-text);
++}
++
++.description {
++  font-size: 0.92rem;
++  color: var(--color-muted);
++}
+diff --git a/blog-ai-writer/src/components/TypeSelector.tsx b/blog-ai-writer/src/components/TypeSelector.tsx
+new file mode 100644
+index 0000000..1d18699
+--- /dev/null
++++ b/blog-ai-writer/src/components/TypeSelector.tsx
+@@ -0,0 +1,30 @@
++"use client";
++
++// components/TypeSelector.tsx — 유형 선택 카드 UI (프레젠테이션 전용, 상태 비보유)
++import type { BlogType } from "@/types";
++import { BLOG_TYPES } from "@/constants/blogTypes";
++import styles from "./TypeSelector.module.css";
++
++interface TypeSelectorProps {
++  onSelect: (type: BlogType) => void;
++  selected?: BlogType | null; // (선택) 시각적 강조용
++}
++
++export default function TypeSelector({ onSelect, selected }: TypeSelectorProps) {
++  return (
++    <div className={styles.grid}>
++      {BLOG_TYPES.map((option) => (
++        <button
++          key={option.value}
++          type="button"
++          className={styles.card}
++          aria-pressed={selected === option.value}
++          onClick={() => onSelect(option.value)}
++        >
++          <span className={styles.label}>{option.label}</span>
++          <span className={styles.description}>{option.description}</span>
++        </button>
++      ))}
++    </div>
++  );
++}
+diff --git a/blog-ai-writer/src/components/forms/.gitkeep b/blog-ai-writer/src/components/forms/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/components/forms/CommonFields.module.css b/blog-ai-writer/src/components/forms/CommonFields.module.css
+new file mode 100644
+index 0000000..03cc76e
+--- /dev/null
++++ b/blog-ai-writer/src/components/forms/CommonFields.module.css
+@@ -0,0 +1,88 @@
++/* CommonFields — 공통 입력 폼(키워드·톤·강조). 세로 스택, 데스크톱 우선 + 모바일 대응. */
++.form {
++  display: flex;
++  flex-direction: column;
++  gap: 20px;
++  width: 100%;
++}
++
++.field {
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++  border: none;
++  padding: 0;
++  margin: 0;
++}
++
++.label {
++  font-size: 0.95rem;
++  font-weight: 600;
++}
++
++.required {
++  color: #c0392b;
++}
++
++.optional {
++  color: var(--color-muted);
++  font-weight: 400;
++  font-size: 0.85rem;
++}
++
++.input,
++.textarea {
++  width: 100%;
++  padding: 10px 12px;
++  font-size: 0.95rem;
++  font-family: inherit;
++  border: 1px solid #ccc;
++  border-radius: 8px;
++}
++
++.input:focus-visible,
++.textarea:focus-visible {
++  outline: 2px solid var(--color-text);
++  outline-offset: 1px;
++}
++
++.textarea {
++  resize: vertical;
++}
++
++.help {
++  margin: 0;
++  font-size: 0.85rem;
++  color: var(--color-muted);
++}
++
++.error {
++  margin: 0;
++  font-size: 0.85rem;
++  color: #c0392b;
++}
++
++.tones {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 10px;
++}
++
++.tone {
++  display: inline-flex;
++  align-items: baseline;
++  gap: 6px;
++  padding: 8px 12px;
++  border: 1px solid #ccc;
++  border-radius: 8px;
++  cursor: pointer;
++}
++
++.toneLabel {
++  font-size: 0.92rem;
++}
++
++.toneDesc {
++  font-size: 0.8rem;
++  color: var(--color-muted);
++}
+diff --git a/blog-ai-writer/src/components/forms/CommonFields.tsx b/blog-ai-writer/src/components/forms/CommonFields.tsx
+new file mode 100644
+index 0000000..f00dae7
+--- /dev/null
++++ b/blog-ai-writer/src/components/forms/CommonFields.tsx
+@@ -0,0 +1,108 @@
++"use client";
++
++// components/forms/CommonFields.tsx — 공통 입력(키워드·톤·강조) 제어 컴포넌트.
++// 값은 props로 받고 변경은 onChange로 올린다(컨테이너 page.tsx가 상태 보관 → 유형 전환·재생성 시 보존).
++import { useState } from "react";
++import type { CommonInput, Tone } from "@/types";
++import { TONE_OPTIONS } from "@/constants/tones";
++import styles from "./CommonFields.module.css";
++
++interface CommonFieldsProps {
++  value: CommonInput;
++  onChange: (next: CommonInput) => void;
++}
++
++// 쉼표 구분 텍스트 → string[] (공백 trim, 빈 항목 제거)
++function parseKeywords(raw: string): string[] {
++  return raw
++    .split(",")
++    .map((s) => s.trim())
++    .filter(Boolean);
++}
++
++export default function CommonFields({ value, onChange }: CommonFieldsProps) {
++  // 입력 편의용 로컬 원본 텍스트(쉼표/공백 보존). 부모에는 파싱된 배열만 올린다.
++  const [rawKeywords, setRawKeywords] = useState(value.keywords.join(", "));
++  const [keywordsTouched, setKeywordsTouched] = useState(false);
++
++  const handleKeywords = (raw: string) => {
++    setRawKeywords(raw);
++    onChange({ ...value, keywords: parseKeywords(raw) });
++  };
++
++  const handleTone = (tone: Tone) => {
++    onChange({ ...value, tone });
++  };
++
++  const handleEmphasis = (emphasis: string) => {
++    onChange({ ...value, emphasis });
++  };
++
++  const keywordError = keywordsTouched && value.keywords.length === 0;
++
++  return (
++    <div className={styles.form}>
++      <div className={styles.field}>
++        <label className={styles.label} htmlFor="keywords">
++          핵심 키워드 <span className={styles.required}>*</span>
++        </label>
++        <input
++          id="keywords"
++          type="text"
++          className={styles.input}
++          value={rawKeywords}
++          onChange={(e) => handleKeywords(e.target.value)}
++          onBlur={() => setKeywordsTouched(true)}
++          placeholder="예: 성수동 카페, 디저트 (쉼표로 구분)"
++          aria-invalid={keywordError}
++          aria-describedby="keywords-help"
++        />
++        <p
++          id="keywords-help"
++          className={keywordError ? styles.error : styles.help}
++        >
++          {keywordError
++            ? "핵심 키워드를 1개 이상 입력하세요."
++            : "쉼표로 구분해 여러 개 입력할 수 있습니다."}
++        </p>
++      </div>
++
++      <fieldset className={styles.field}>
++        <legend className={styles.label}>
++          글 톤 <span className={styles.required}>*</span>
++        </legend>
++        <div className={styles.tones}>
++          {TONE_OPTIONS.map((option) => (
++            <label key={option.value} className={styles.tone}>
++              <input
++                type="radio"
++                name="tone"
++                value={option.value}
++                checked={value.tone === option.value}
++                onChange={() => handleTone(option.value)}
++              />
++              <span className={styles.toneLabel}>{option.label}</span>
++              {option.description && (
++                <span className={styles.toneDesc}>{option.description}</span>
++              )}
++            </label>
++          ))}
++        </div>
++      </fieldset>
++
++      <div className={styles.field}>
++        <label className={styles.label} htmlFor="emphasis">
++          강조하고 싶은 내용 <span className={styles.optional}>(선택)</span>
++        </label>
++        <textarea
++          id="emphasis"
++          className={styles.textarea}
++          value={value.emphasis}
++          onChange={(e) => handleEmphasis(e.target.value)}
++          placeholder="예: 조용한 분위기, 가성비 등 강조하고 싶은 점"
++          rows={3}
++        />
++      </div>
++    </div>
++  );
++}
+diff --git a/blog-ai-writer/src/components/forms/RestaurantForm.module.css b/blog-ai-writer/src/components/forms/RestaurantForm.module.css
+new file mode 100644
+index 0000000..45af91f
+--- /dev/null
++++ b/blog-ai-writer/src/components/forms/RestaurantForm.module.css
+@@ -0,0 +1,55 @@
++/* RestaurantForm — 맛집/카페 전용 입력 폼. 세로 스택, 데스크톱 우선 + 모바일 대응.
++   CommonFields.module.css와 동일 결의 필드 스타일(폼 3개째 생기는 Story 2.3에서 공유 추출 검토). */
++.form {
++  display: flex;
++  flex-direction: column;
++  gap: 20px;
++  width: 100%;
++}
++
++.field {
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++}
++
++.label {
++  font-size: 0.95rem;
++  font-weight: 600;
++}
++
++.required {
++  color: #c0392b;
++}
++
++.optional {
++  color: var(--color-muted);
++  font-weight: 400;
++  font-size: 0.85rem;
++}
++
++.input,
++.textarea {
++  width: 100%;
++  padding: 10px 12px;
++  font-size: 0.95rem;
++  font-family: inherit;
++  border: 1px solid #ccc;
++  border-radius: 8px;
++}
++
++.input:focus-visible,
++.textarea:focus-visible {
++  outline: 2px solid var(--color-text);
++  outline-offset: 1px;
++}
++
++.textarea {
++  resize: vertical;
++}
++
++.error {
++  margin: 0;
++  font-size: 0.85rem;
++  color: #c0392b;
++}
+diff --git a/blog-ai-writer/src/components/forms/RestaurantForm.tsx b/blog-ai-writer/src/components/forms/RestaurantForm.tsx
+new file mode 100644
+index 0000000..d4062cb
+--- /dev/null
++++ b/blog-ai-writer/src/components/forms/RestaurantForm.tsx
+@@ -0,0 +1,81 @@
++"use client";
++
++// components/forms/RestaurantForm.tsx — 맛집/카페 전용 입력 폼(Story 2.2).
++// 제어 컴포넌트(값 props + onChange) + 데이터-드리븐 렌더(RESTAURANT_FIELDS).
++// 컨테이너(page.tsx)가 restaurantInput 상태를 보관 → 유형 전환 시 보존.
++import { useState } from "react";
++import type { RestaurantInput } from "@/types";
++import { RESTAURANT_FIELDS } from "@/constants/formFields";
++import styles from "./RestaurantForm.module.css";
++
++interface RestaurantFormProps {
++  value: RestaurantInput;
++  onChange: (next: RestaurantInput) => void;
++}
++
++export default function RestaurantForm({ value, onChange }: RestaurantFormProps) {
++  // 필드별 blur 추적(로컬). 부모에는 값만 올린다(CommonFields와 동일 패턴).
++  const [touched, setTouched] = useState<Record<string, boolean>>({});
++
++  const update = (name: keyof RestaurantInput, val: string) => {
++    onChange({ ...value, [name]: val });
++  };
++
++  return (
++    <div className={styles.form}>
++      {RESTAURANT_FIELDS.map((field) => {
++        const fieldName = field.name as string;
++        const current = value[field.name] ?? "";
++        const hasError =
++          field.required && touched[fieldName] && current.trim() === "";
++        const fieldId = `restaurant-${fieldName}`;
++        const errorId = `${fieldId}-error`;
++
++        return (
++          <div key={fieldName} className={styles.field}>
++            <label className={styles.label} htmlFor={fieldId}>
++              {field.label}{" "}
++              {field.required ? (
++                <span className={styles.required}>*</span>
++              ) : (
++                <span className={styles.optional}>(선택)</span>
++              )}
++            </label>
++
++            {field.type === "textarea" ? (
++              <textarea
++                id={fieldId}
++                className={styles.textarea}
++                value={current}
++                onChange={(e) => update(field.name, e.target.value)}
++                onBlur={() => setTouched((t) => ({ ...t, [fieldName]: true }))}
++                placeholder={field.placeholder}
++                rows={3}
++                aria-invalid={hasError}
++                aria-describedby={hasError ? errorId : undefined}
++              />
++            ) : (
++              <input
++                id={fieldId}
++                type="text"
++                className={styles.input}
++                value={current}
++                onChange={(e) => update(field.name, e.target.value)}
++                onBlur={() => setTouched((t) => ({ ...t, [fieldName]: true }))}
++                placeholder={field.placeholder}
++                aria-invalid={hasError}
++                aria-describedby={hasError ? errorId : undefined}
++              />
++            )}
++
++            {hasError && (
++              <p id={errorId} className={styles.error}>
++                필수 항목입니다.
++              </p>
++            )}
++          </div>
++        );
++      })}
++    </div>
++  );
++}
+diff --git a/blog-ai-writer/src/components/result/.gitkeep b/blog-ai-writer/src/components/result/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/constants/.gitkeep b/blog-ai-writer/src/constants/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/constants/blogTypes.ts b/blog-ai-writer/src/constants/blogTypes.ts
+new file mode 100644
+index 0000000..c3776ff
+--- /dev/null
++++ b/blog-ai-writer/src/constants/blogTypes.ts
+@@ -0,0 +1,23 @@
++// constants/blogTypes.ts — 글 유형 enum·라벨·설명 (NFR-6 규칙 분리)
++// Epic 2(유형별 폼 분기)·Epic 4(유형별 프롬프트 분기)가 이 상수를 공유 참조한다.
++import type { BlogType } from "@/types";
++
++export interface BlogTypeOption {
++  value: BlogType;
++  label: string; // 카드 제목
++  description: string; // 카드 보조 설명(1줄)
++}
++
++// 순서 고정: 맛집 → 제품 (PRD §7 S-1, FR-1 표기 순서)
++export const BLOG_TYPES: BlogTypeOption[] = [
++  {
++    value: "restaurant",
++    label: "맛집/카페 리뷰",
++    description: "방문한 음식점·카페 후기 초안을 만듭니다.",
++  },
++  {
++    value: "product",
++    label: "제품 리뷰/홍보",
++    description: "사용한 제품의 리뷰·홍보 글 초안을 만듭니다.",
++  },
++];
+diff --git a/blog-ai-writer/src/constants/disclaimers.ts b/blog-ai-writer/src/constants/disclaimers.ts
+new file mode 100644
+index 0000000..58bb4f6
+--- /dev/null
++++ b/blog-ai-writer/src/constants/disclaimers.ts
+@@ -0,0 +1,13 @@
++// constants/disclaimers.ts — 면책·비보장 안내 문구 (NFR-6 규칙 분리)
++// Story 1.3에서 생성, Story 5.3(결과 화면 강조)이 재사용한다.
++// 문구의 단일 출처(single source of truth) — 컴포넌트/화면에 하드코딩 금지.
++
++export const DISCLAIMERS = {
++  /** 결과의 성격: 초안이며 사용자가 확인·수정해야 함 (PRD AC-13.1) */
++  draft: "결과는 초안이며 직접 확인·수정이 필요합니다.",
++  /** 검색 상위노출 비보장 (PRD FR-13 / AC-13.4) */
++  noRankingGuarantee: "검색 상위노출을 보장하지 않습니다.",
++} as const;
++
++/** 상단/하단 배너용 한 줄 요약 (전 화면 고정 노출) */
++export const DISCLAIMER_SUMMARY = `${DISCLAIMERS.draft} ${DISCLAIMERS.noRankingGuarantee}`;
+diff --git a/blog-ai-writer/src/constants/formFields.ts b/blog-ai-writer/src/constants/formFields.ts
+new file mode 100644
+index 0000000..c107a77
+--- /dev/null
++++ b/blog-ai-writer/src/constants/formFields.ts
+@@ -0,0 +1,22 @@
++// constants/formFields.ts — 유형별 입력 항목 스키마(폼 데이터-드리븐 렌더, NFR-6).
++// Story 2.2: RESTAURANT_FIELDS. Story 2.3에서 PRODUCT_FIELDS를 같은 파일에 추가한다.
++import type { RestaurantInput } from "@/types";
++
++export interface FormFieldDef<T> {
++  name: keyof T;
++  label: string;
++  required: boolean;
++  type: "text" | "textarea";
++  placeholder?: string;
++}
++
++// 순서·라벨은 PRD FR-4 맛집 항목 기준(필수 3 → 선택 4).
++export const RESTAURANT_FIELDS: FormFieldDef<RestaurantInput>[] = [
++  { name: "placeName", label: "장소명", required: true, type: "text", placeholder: "예: 블루보틀 성수" },
++  { name: "region", label: "지역명", required: true, type: "text", placeholder: "예: 서울 성수동" },
++  { name: "menus", label: "메뉴명", required: true, type: "text", placeholder: "예: 아메리카노, 크루아상 (쉼표로 구분)" },
++  { name: "visitPurpose", label: "방문 목적", required: false, type: "text", placeholder: "예: 주말 친구와 나들이" },
++  { name: "atmosphere", label: "분위기", required: false, type: "text", placeholder: "예: 조용하고 아늑함" },
++  { name: "highlights", label: "맛/서비스/공간 강조점", required: false, type: "textarea", placeholder: "예: 디저트가 특히 훌륭, 직원 친절" },
++  { name: "recommendedFor", label: "추천 대상", required: false, type: "text", placeholder: "예: 데이트, 작업하기 좋은 곳" },
++];
+diff --git a/blog-ai-writer/src/constants/tones.ts b/blog-ai-writer/src/constants/tones.ts
+new file mode 100644
+index 0000000..a0637fa
+--- /dev/null
++++ b/blog-ai-writer/src/constants/tones.ts
+@@ -0,0 +1,18 @@
++// constants/tones.ts — 글 톤 4종 (UI 옵션). 라벨 하드코딩 금지(NFR-6).
++// blogTypes.ts의 BLOG_TYPES와 동일 패턴.
++// ※ 프롬프트 지시문(TONE_INSTRUCTIONS: Record<Tone,string>)은 Epic 4.2에서 이 파일에 추가된다.
++import type { Tone } from "@/types";
++
++export interface ToneOption {
++  value: Tone;
++  label: string;
++  description?: string; // 보조 설명(선택)
++}
++
++// 순서 = Tone 유니온 순서 = PRD FR-3 표기 순서
++export const TONE_OPTIONS: ToneOption[] = [
++  { value: "natural", label: "자연스러운 후기", description: "실제 경험을 담담히 적는 후기체." },
++  { value: "informative", label: "정보성 리뷰", description: "항목별 정보 전달 중심." },
++  { value: "promotional", label: "부드러운 홍보형", description: "강요 없는 부드러운 추천." },
++  { value: "casual", label: "친근한 일상형", description: "구어적이고 편안한 말투." },
++];
+diff --git a/blog-ai-writer/src/lib/.gitkeep b/blog-ai-writer/src/lib/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/server/generator/.gitkeep b/blog-ai-writer/src/server/generator/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/server/guardrails/.gitkeep b/blog-ai-writer/src/server/guardrails/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/server/prompts/.gitkeep b/blog-ai-writer/src/server/prompts/.gitkeep
+new file mode 100644
+index 0000000..e69de29
+diff --git a/blog-ai-writer/src/types/index.ts b/blog-ai-writer/src/types/index.ts
+new file mode 100644
+index 0000000..90c9078
+--- /dev/null
++++ b/blog-ai-writer/src/types/index.ts
+@@ -0,0 +1,29 @@
++// types/index.ts — Story 1.1 시드.
++// 나머지 타입(DraftInput / RestaurantInput / ProductInput / DraftResult / Warning / Feedback 등)은
++// 소관 Story(Epic 2~5)에서 Architecture §3 정의에 따라 추가한다.
++
++// 글 유형 (Story 1.2~)
++export type BlogType = "restaurant" | "product";
++
++// 글 톤 4종 (Story 2.1~)
++export type Tone = "natural" | "informative" | "promotional" | "casual";
++
++// 편집 중 공통 입력 슬라이스 (폼 작성 상태). 생성 시점에 DraftInput으로 합쳐진다(Epic 3).
++// tone은 선택 전 null, keywords는 1개 이상이어야 유효(검증은 Story 2.5/서버).
++export interface CommonInput {
++  keywords: string[];
++  tone: Tone | null;
++  emphasis: string; // 선택. 미입력 시 ''.
++}
++
++// 맛집/카페 전용 입력 (Story 2.2). 필수: placeName/region/menus (PRD FR-4).
++// 편집 중에는 필수 필드도 빈 문자열일 수 있다(검증은 인라인 오류·Story 2.5 validateInput 담당).
++export interface RestaurantInput {
++  placeName: string; // 장소명 ★필수
++  region: string; // 지역명 ★필수
++  menus: string; // 메뉴명(쉼표 구분 표현) ★필수
++  visitPurpose?: string; // 방문 목적 (선택)
++  atmosphere?: string; // 분위기 (선택)
++  highlights?: string; // 맛/서비스/공간 강조점 (선택)
++  recommendedFor?: string; // 추천 대상 (선택)
++}
+diff --git a/blog-ai-writer/tsconfig.json b/blog-ai-writer/tsconfig.json
+new file mode 100644
+index 0000000..7b28589
+--- /dev/null
++++ b/blog-ai-writer/tsconfig.json
+@@ -0,0 +1,26 @@
++{
++  "compilerOptions": {
++    "lib": ["dom", "dom.iterable", "esnext"],
++    "allowJs": true,
++    "skipLibCheck": true,
++    "strict": true,
++    "noEmit": true,
++    "esModuleInterop": true,
++    "module": "esnext",
++    "moduleResolution": "bundler",
++    "resolveJsonModule": true,
++    "isolatedModules": true,
++    "jsx": "preserve",
++    "incremental": true,
++    "plugins": [
++      {
++        "name": "next"
++      }
++    ],
++    "paths": {
++      "@/*": ["./src/*"]
++    }
++  },
++  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
++  "exclude": ["node_modules"]
++}

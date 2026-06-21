@@ -4,7 +4,7 @@ baseline_commit: c8084223e7fb3e08471727fb937206a64408c1b8
 
 # Story 4.4: 오류 · 타임아웃 처리
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 

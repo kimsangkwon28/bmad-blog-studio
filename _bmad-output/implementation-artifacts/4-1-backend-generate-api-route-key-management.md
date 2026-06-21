@@ -4,7 +4,7 @@ baseline_commit: c8084223e7fb3e08471727fb937206a64408c1b8
 
 # Story 4.1: 백엔드 생성 API 라우트 + 키 관리
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 

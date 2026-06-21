@@ -68,11 +68,11 @@ development_status:
   epic-3-retrospective: optional
 
   # Epic 4 — 실제 Claude API 연결
-  epic-4: in-progress
-  4-1-backend-generate-api-route-key-management: review
-  4-2-prompt-builder: review
-  4-3-mock-to-real-generation: review
-  4-4-error-timeout-handling: review
+  epic-4: done
+  4-1-backend-generate-api-route-key-management: done
+  4-2-prompt-builder: done
+  4-3-mock-to-real-generation: done
+  4-4-error-timeout-handling: done
   epic-4-retrospective: optional
 
   # Epic 5 — 안전장치 & 가드레일

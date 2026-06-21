@@ -4,9 +4,14 @@ baseline_commit: c8084223e7fb3e08471727fb937206a64408c1b8
 
 # Story 4.3: Mock → 실제 생성 교체 + 응답 파싱
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
+
+### Review Findings (Epic 4 code review, 2026-06-22)
+
+- [x] [Review][Defer] `parseResponse` JSON 추출이 prose 내 중괄호에 취약 [`src/server/parseResponse.ts` extractJson] — deferred (저우선, JSON-only 프롬프트로 완화). deferred-work.md 기록.
+- [x] [Review][Defer] `max_tokens` 절단 시 일반 PARSE_FAILED로만 처리 [`src/server/generator/claudeGenerator.ts`] — deferred (저우선, 8192 토큰 내 평상시 미발생). deferred-work.md 기록.
 
 ## Story
 

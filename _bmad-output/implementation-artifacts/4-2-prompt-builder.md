@@ -4,7 +4,7 @@ baseline_commit: c8084223e7fb3e08471727fb937206a64408c1b8
 
 # Story 4.2: 프롬프트 빌더 (유형·톤·구조 규칙 상수 분리)
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 

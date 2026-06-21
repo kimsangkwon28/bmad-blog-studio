@@ -2,7 +2,7 @@
 
 // components/forms/CommonFields.tsx — 공통 입력(키워드·톤·강조) 제어 컴포넌트.
 // 값은 props로 받고 변경은 onChange로 올린다(컨테이너 page.tsx가 상태 보관 → 유형 전환·재생성 시 보존).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CommonInput, Tone } from "@/types";
 import { TONE_OPTIONS } from "@/constants/tones";
 import styles from "./CommonFields.module.css";
@@ -24,6 +24,18 @@ export default function CommonFields({ value, onChange }: CommonFieldsProps) {
   // 입력 편의용 로컬 원본 텍스트(쉼표/공백 보존). 부모에는 파싱된 배열만 올린다.
   const [rawKeywords, setRawKeywords] = useState(value.keywords.join(", "));
   const [keywordsTouched, setKeywordsTouched] = useState(false);
+
+  // 부모가 외부에서 value.keywords를 교체하는 흐름(예: 재생성 prefill)이 생겨도
+  // 마운트 유지 중 입력칸이 갱신되도록 로컬 버퍼를 동기화한다.
+  // 단, 사용자가 직접 타이핑한 경우엔 parseKeywords(rawKeywords)와 value.keywords가
+  // 일치하므로 덮어쓰지 않는다 → "성수동, " 같은 입력 중 텍스트가 보존된다.
+  useEffect(() => {
+    setRawKeywords((prev) =>
+      parseKeywords(prev).join(", ") === value.keywords.join(", ")
+        ? prev
+        : value.keywords.join(", "),
+    );
+  }, [value.keywords]);
 
   const handleKeywords = (raw: string) => {
     setRawKeywords(raw);

@@ -1,6 +1,7 @@
 :root {
   --color-text: #1a1a1a;
   --color-muted: #666;
+  --color-border: #d4d4d4;
   --color-notice-bg: #fff8e1;
   --color-notice-border: #f0d98c;
 }

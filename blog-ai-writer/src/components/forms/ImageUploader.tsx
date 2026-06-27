@@ -1,8 +1,8 @@
 "use client";
 
-// components/forms/ImageUploader.tsx — 사진 업로드/썸네일/삭제/순서변경(Story 2.4).
-// 제어 컴포넌트(value: File[] + onChange). 사진은 클라이언트 메모리 미리보기 전용 —
-// 외부(Claude 포함) 전송 없음(NFR-3). 순서 변경은 위/아래 버튼(라이브러리 미도입 원칙).
+// components/forms/ImageUploader.tsx — 사진 업로드/썸네일/삭제/순서변경(Story 2.4, Story 7.1).
+// 제어 컴포넌트(value: File[] + onChange). Story 7.1에서 정책 반전: 사진은 생성 시 base64로 Claude
+// Vision에 전송된다(NFR-3 철회). 단 서버 미저장·생성 후 폐기(NFR-10). 순서 변경은 위/아래 버튼.
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   IMAGE_CONSTRAINTS,
@@ -10,6 +10,7 @@ import {
   MAX_MB_PER_FILE,
   MAX_MB_TOTAL,
 } from "@/lib/imageConstraints";
+import { DISCLAIMERS } from "@/constants/disclaimers";
 import styles from "./ImageUploader.module.css";
 
 interface ImageUploaderProps {
@@ -121,7 +122,7 @@ export default function ImageUploader({ value, onChange }: ImageUploaderProps) {
 
       <p className={styles.help}>
         최대 {IMAGE_CONSTRAINTS.maxCount}장 · 장당 {MAX_MB_PER_FILE}MB · 전체{" "}
-        {MAX_MB_TOTAL}MB · jpg/jpeg/png/webp. 사진은 외부로 전송되지 않습니다.
+        {MAX_MB_TOTAL}MB · jpg/jpeg/png/webp. {DISCLAIMERS.photoPrivacy}
       </p>
 
       {error && <p className={styles.error}>{error}</p>}

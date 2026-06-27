@@ -50,6 +50,13 @@ export interface StoreProfile {
   defaultTone?: Tone; // 기본 톤 (선택)
 }
 
+// 생성 요청에 포함되는 사진 (Epic 7 / FR-2 변경, Architecture §3). base64로 Claude Vision에 전송.
+// v3.0에서 사진 전송 정책 반전(NFR-3 철회). 서버 미저장·생성 후 폐기·로그에 base64 미기록(NFR-10).
+export interface ImageInput {
+  mediaType: "image/jpeg" | "image/png" | "image/webp";
+  dataBase64: string; // 원본 base64 (data URL prefix 제외)
+}
+
 // 생성 시점 확정 입력 (Story 3.1, Architecture §3).
 // CommonInput(편집 상태, tone null 가능)과 달리 DraftInput.tone은 검증 통과 후의 확정 Tone이다.
 // 편집 상태 → DraftInput 조립은 Story 3.4(라우트 연결)에서 수행한다.
@@ -61,6 +68,7 @@ export interface DraftInput {
   restaurant?: RestaurantInput; // blogType === 'restaurant'
   product?: ProductInput; // blogType === 'product'
   storeProfile?: StoreProfile; // [Epic 6] 저장된 가게 프로필을 프롬프트에 결합 (optional·비파괴)
+  images?: ImageInput[]; // [Epic 7] Vision 분석용 사진(base64). 서버 미저장·폐기(NFR-10). 미포함 시 텍스트만.
 }
 
 // 생성 결과 (Story 3.1, Architecture §3). Mock과 Claude가 동일하게 채우는 고정 계약.

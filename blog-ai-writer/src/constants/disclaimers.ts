@@ -7,6 +7,8 @@ export const DISCLAIMERS = {
   draft: "결과는 초안이며 직접 확인·수정이 필요합니다.",
   /** 검색 상위노출 비보장 (PRD FR-13 / AC-13.4) */
   noRankingGuarantee: "검색 상위노출을 보장하지 않습니다.",
+  /** 사진 프라이버시 고지 (PRD FR-21 / NFR-10, Story 7.1) — Vision 전송하되 서버 미저장·폐기 */
+  photoPrivacy: "사진은 글 생성에만 사용되며 저장되지 않습니다.",
 } as const;
 
 /** 상단/하단 배너용 한 줄 요약 (전 화면 고정 노출) */

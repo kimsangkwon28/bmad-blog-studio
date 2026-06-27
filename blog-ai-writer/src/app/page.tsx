@@ -11,9 +11,11 @@ import type {
   DraftInput,
   DraftResult,
   StoreProfile,
+  ImageInput,
   Warning,
 } from "@/types";
 import { loadStoreProfile } from "@/lib/storeProfile";
+import { encodeImages } from "@/lib/imageEncode";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
 import CommonFields from "@/components/forms/CommonFields";
@@ -113,22 +115,30 @@ export default function Home() {
       return;
     }
     inFlightRef.current = true;
-    const input: DraftInput = {
-      blogType,
-      keywords: commonInput.keywords,
-      tone: commonInput.tone,
-      emphasis: commonInput.emphasis || undefined,
-      ...(blogType === "restaurant"
-        ? { restaurant: restaurantInput }
-        : { product: productInput }),
-      // 가게 프로필 결합(Story 6.2, AC-16.4). 없으면 미포함(비파괴).
-      ...(storeProfile ? { storeProfile } : {}),
-    };
-
     setIsLoading(true);
     setErrorMessage(null);
     setScreen("loading");
     try {
+      // 사진 base64 인코딩(Story 7.1) — 전송 직전에만 변환. 실패해도 텍스트 생성은 진행(graceful).
+      let encodedImages: ImageInput[] = [];
+      try {
+        encodedImages = await encodeImages(images);
+      } catch {
+        encodedImages = [];
+      }
+      const input: DraftInput = {
+        blogType,
+        keywords: commonInput.keywords,
+        tone: commonInput.tone,
+        emphasis: commonInput.emphasis || undefined,
+        ...(blogType === "restaurant"
+          ? { restaurant: restaurantInput }
+          : { product: productInput }),
+        // 가게 프로필 결합(Story 6.2, AC-16.4). 없으면 미포함(비파괴).
+        ...(storeProfile ? { storeProfile } : {}),
+        // 사진 결합(Story 7.1). 없으면 미포함(텍스트만 생성).
+        ...(encodedImages.length > 0 ? { images: encodedImages } : {}),
+      };
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

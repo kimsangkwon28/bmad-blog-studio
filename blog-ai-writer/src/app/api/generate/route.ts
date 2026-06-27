@@ -9,6 +9,7 @@ import type {
   RestaurantInput,
   ProductInput,
   StoreProfile,
+  ImageInput,
   ErrorResponse,
   GenerateResponse,
   ApiErrorCode,
@@ -154,6 +155,28 @@ export async function POST(req: Request) {
         }
       : undefined;
 
+  // 사진(Epic 7): 미신뢰 입력 정규화. 허용 mediaType + string base64만 통과(제약 초과분은 클라이언트에서
+  // 이미 차단됨). ※ base64를 로그에 남기지 않는다(NFR-10) — 어떤 console 출력에도 dataBase64 포함 금지.
+  const ALLOWED_MEDIA: readonly ImageInput["mediaType"][] = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+  const images: ImageInput[] = Array.isArray(body.images)
+    ? body.images
+        .map(asObject)
+        .filter(
+          (o): o is Record<string, unknown> =>
+            typeof o.dataBase64 === "string" &&
+            o.dataBase64.length > 0 &&
+            ALLOWED_MEDIA.includes(o.mediaType as ImageInput["mediaType"]),
+        )
+        .map((o) => ({
+          mediaType: o.mediaType as ImageInput["mediaType"],
+          dataBase64: o.dataBase64 as string,
+        }))
+    : [];
+
   // 클라이언트 검증을 신뢰하지 않고 동일 규칙을 재수행(검증 단일 출처, NFR-6).
   const { valid, missing } = validateInput({
     blogType,
@@ -178,6 +201,7 @@ export async function POST(req: Request) {
     emphasis: emphasis || undefined,
     ...(blogType === "restaurant" ? { restaurant } : { product }),
     ...(storeProfile ? { storeProfile } : {}),
+    ...(images.length > 0 ? { images } : {}),
   };
 
   // Epic 5(Story 5.1): 금지 업종/표현 Hard Block — 생성 호출 전 차단(비용 0, AC-12.3).

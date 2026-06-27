@@ -4,7 +4,7 @@
 // 반환값은 Story 4.3에서 claudeGenerator가 system/user로 messages.create에 사용한다(§7).
 import type { DraftInput, RestaurantInput, ProductInput } from "@/types";
 import { TONE_INSTRUCTIONS } from "@/constants/tones";
-import { OUTPUT_SCHEMA } from "@/constants/outputSchema";
+import { OUTPUT_SCHEMA, BLOCKS_SCHEMA } from "@/constants/outputSchema";
 import {
   OUTPUT_TARGETS,
   KEYWORD_RULES,
@@ -51,8 +51,9 @@ const VISION_INSTRUCTION =
   "첨부된 사진을 참고해 음식·공간·분위기 등 시각적 디테일을 본문에 자연스럽게 반영하라. 단, 사진에서 확신할 수 없는 사실(브랜드·가격·원산지 등)은 단정하지 말고 일반적 표현으로 서술하라(환각 억제).";
 
 function visionLines(input: DraftInput): string[] {
+  // 사진이 있을 때만: 본문 반영 지시 + blocks(인터리브) 출력 지시(Story 7.2·7.3).
   return input.images && input.images.length > 0
-    ? ["", "[사진 반영]", VISION_INSTRUCTION]
+    ? ["", "[사진 반영]", VISION_INSTRUCTION, "", "[사진-텍스트 순서]", BLOCKS_SCHEMA]
     : [];
 }
 

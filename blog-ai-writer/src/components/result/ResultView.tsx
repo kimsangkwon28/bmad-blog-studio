@@ -11,14 +11,16 @@ import RevisionGuide from "./RevisionGuide";
 import FeedbackWidget from "./FeedbackWidget";
 import WarningBanner from "./WarningBanner";
 import ResultDisclaimer from "./ResultDisclaimer";
+import InterleaveView from "./InterleaveView";
 import styles from "./ResultView.module.css";
 
 interface ResultViewProps {
   result: DraftResult;
   warnings?: Warning[]; // Soft Warning(Story 5.2) — 비차단 정보성 표시.
+  imageUrls?: string[]; // 업로드 사진 Object URL(Story 7.3) — blocks 인터리브 렌더용.
 }
 
-export default function ResultView({ result, warnings }: ResultViewProps) {
+export default function ResultView({ result, warnings, imageUrls }: ResultViewProps) {
   return (
     <div className={styles.view}>
       {/* Soft Warning(Story 5.2) — 결과 상단, 차단 아님. */}
@@ -33,6 +35,14 @@ export default function ResultView({ result, warnings }: ResultViewProps) {
         <h2 className={styles.heading}>본문 초안</h2>
         <BodyDraft body={result.body} />
       </section>
+
+      {/* 사진-텍스트 인터리브(Story 7.3) — blocks가 있을 때만(비파괴). */}
+      {result.blocks && result.blocks.length > 0 && (
+        <section className={styles.section}>
+          <h2 className={styles.heading}>사진 포함 순서 (네이버 붙여넣기용)</h2>
+          <InterleaveView blocks={result.blocks} imageUrls={imageUrls ?? []} />
+        </section>
+      )}
 
       <section className={styles.section}>
         <h2 className={styles.heading}>키워드/태그</h2>

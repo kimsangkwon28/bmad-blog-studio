@@ -71,6 +71,12 @@ export interface DraftInput {
   images?: ImageInput[]; // [Epic 7] Vision 분석용 사진(base64). 서버 미저장·폐기(NFR-10). 미포함 시 텍스트만.
 }
 
+// [Epic 7 / FR-18] 사진-텍스트 인터리브 결과 블록 (네이버 포스팅 순서, Architecture §3).
+// photo.index = 업로드 순서(0-based) → 클라이언트 업로드 미리보기를 참조(base64는 담지 않음).
+export type DraftBlock =
+  | { type: "photo"; index: number; caption: string }
+  | { type: "text"; content: string };
+
 // 생성 결과 (Story 3.1, Architecture §3). Mock과 Claude가 동일하게 채우는 고정 계약.
 // 길이 목표(PRD FR-7): body 1,200~1,800자 / titles 3 / tags 5~10 / revisionGuide 2~4.
 export interface DraftResult {
@@ -78,6 +84,7 @@ export interface DraftResult {
   body: string; // 본문 초안(줄바꿈 보존 평문)
   tags: string[]; // 키워드/태그 5~10개
   revisionGuide: string[]; // 수정 가이드 2~4개
+  blocks?: DraftBlock[]; // [Epic 7] 사진→텍스트 인터리브(업로드 순서). optional = 비파괴(AC-18.5).
 }
 
 // FR-15 결과 피드백 (3문항, Story 3.5). MVP는 DB 미저장 — console/log 또는 추후 연결.

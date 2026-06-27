@@ -2,8 +2,33 @@
 // 서버 전용. 순수 함수(string 입력 → DraftResult): Anthropic SDK 타입에 의존하지 않아 단독 검증이 쉽다.
 // msg → text 추출은 claudeGenerator가 담당하고, 여기는 텍스트만 받는다.
 // 프롬프트가 JSON만 출력하도록 지시(§8)하지만, 코드펜스/머리말이 섞일 수 있으므로 방어적으로 추출한다.
-import type { DraftResult } from "@/types";
+import type { DraftResult, DraftBlock } from "@/types";
 import { GeneratorError } from "./generator/GeneratorError";
+
+// blocks(Story 7.3) 파싱 — optional·비파괴. 유효 항목만 담고, 하나도 없으면 undefined(미포함).
+function parseBlocks(v: unknown): DraftBlock[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const blocks: DraftBlock[] = [];
+  for (const raw of v) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const o = raw as Record<string, unknown>;
+    if (
+      o.type === "photo" &&
+      typeof o.index === "number" &&
+      Number.isInteger(o.index) &&
+      o.index >= 0
+    ) {
+      blocks.push({
+        type: "photo",
+        index: o.index,
+        caption: typeof o.caption === "string" ? o.caption.trim() : "",
+      });
+    } else if (o.type === "text" && typeof o.content === "string" && o.content.trim()) {
+      blocks.push({ type: "text", content: o.content.trim() });
+    }
+  }
+  return blocks.length > 0 ? blocks : undefined;
+}
 
 // 응답 텍스트에서 JSON 객체 블록만 추출(첫 '{' ~ 마지막 '}'). 실패 시 PARSE_FAILED.
 function extractJson(text: string): unknown {
@@ -50,6 +75,7 @@ export function parseResponse(text: string): DraftResult {
 
   const tags = toStringArray(obj.tags); // 빈 배열 허용
   const revisionGuide = toStringArray(obj.revisionGuide);
+  const blocks = parseBlocks(obj.blocks); // Story 7.3: optional·비파괴
 
   return {
     titles: normalizeTitles(obj.titles),
@@ -60,5 +86,7 @@ export function parseResponse(text: string): DraftResult {
       revisionGuide.length > 0
         ? revisionGuide
         : ["생성된 초안을 직접 읽고 사실·표현을 확인한 뒤 게시하세요."],
+    // blocks는 있을 때만 포함(없으면 키 자체를 넣지 않아 비파괴).
+    ...(blocks ? { blocks } : {}),
   };
 }

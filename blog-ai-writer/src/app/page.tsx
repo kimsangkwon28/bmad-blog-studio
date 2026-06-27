@@ -2,7 +2,7 @@
 
 // 화면 상태 머신(select→form→loading→result/error). 면책 배너는 layout.tsx가 전 화면 고정 노출(Story 1.3).
 // Story 2.x: 폼/검증. Story 3.4: /api/generate 연결 + loading/result/error + 재생성/입력 보존.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   BlogType,
   CommonInput,
@@ -62,6 +62,15 @@ export default function Home() {
   const [images, setImages] = useState<File[]>([]);
   // 가게 프로필(Story 6.2): 자동 로드 → 생성 요청 결합. localStorage는 클라이언트에서만.
   const [storeProfile, setStoreProfile] = useState<StoreProfile | null>(null);
+  // 결과의 인터리브 blocks(Story 7.3) 렌더용 사진 미리보기 URL. 업로드 순서 = photo.index.
+  const imageUrls = useMemo(
+    () => images.map((f) => URL.createObjectURL(f)),
+    [images],
+  );
+  useEffect(
+    () => () => imageUrls.forEach((u) => URL.revokeObjectURL(u)),
+    [imageUrls],
+  );
   // 생성 결과/오류/진행 플래그(Story 3.4).
   const [result, setResult] = useState<DraftResult | null>(null);
   // Soft Warning(Story 5.2) — 결과와 함께 보관해 결과 화면에 비차단 표시.
@@ -231,7 +240,7 @@ export default function Home() {
 
       {screen === "result" && result !== null && (
         <section className={styles.resultSection}>
-          <ResultView result={result} warnings={warnings} />
+          <ResultView result={result} warnings={warnings} imageUrls={imageUrls} />
           <div className={styles.resultActions}>
             <button
               type="button"

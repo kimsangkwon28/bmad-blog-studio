@@ -10,9 +10,14 @@ export const GENERATION_CONFIG = {
   // temperature/top_p는 하나만 사용(둘 다 동시 조정 금지).
   temperature: 0.7,
   // 생성 호출 상한(ms). 초과 시 TIMEOUT 처리(Story 4.4).
-  timeoutMs: 30_000,
+  // VPN 프록시 경유 시 지연이 커서 3분으로 상향(로컬 개발 환경 기준).
+  timeoutMs: 180_000,
   // structured JSON 출력 우선(프롬프트가 JSON만 내도록 지시 — Story 4.2/4.3).
   useStructuredJson: true,
   // assistant prefill 미사용(PRD v2.1 확정).
   useAssistantPrefill: false,
+  // Vision(Epic 7, Story 7.2): 기본 모델 claude-sonnet-4-6은 image input(base64) 지원.
+  // 이미지 제약(최대 5장/장당 5MB/전체 20MB/jpg·png·webp)은 lib/imageConstraints.ts에서 관리.
+  // 사진은 서버 미저장·생성 후 폐기·로그에 base64 미기록(NFR-10).
+  visionEnabled: true,
 } as const;

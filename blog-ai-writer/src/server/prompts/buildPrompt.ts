@@ -45,6 +45,17 @@ function userBlock(lines: (string | null)[]): string {
   return lines.filter((l): l is string => l !== null).join("\n");
 }
 
+// Vision 지시(Story 7.2, Architecture §8). 사진이 있을 때만 system에 환각 억제 + 반영 지시를 추가한다.
+// 실제 image content 블록 전송은 claudeGenerator가 담당 — 여기서는 프롬프트 지시만.
+const VISION_INSTRUCTION =
+  "첨부된 사진을 참고해 음식·공간·분위기 등 시각적 디테일을 본문에 자연스럽게 반영하라. 단, 사진에서 확신할 수 없는 사실(브랜드·가격·원산지 등)은 단정하지 말고 일반적 표현으로 서술하라(환각 억제).";
+
+function visionLines(input: DraftInput): string[] {
+  return input.images && input.images.length > 0
+    ? ["", "[사진 반영]", VISION_INSTRUCTION]
+    : [];
+}
+
 // 가게 프로필 결합 지점(Story 6.2, Architecture §8·§18). Vision(Epic 7)과 공유하는 단일 합류 지점.
 // input.storeProfile이 있으면 "가게 정보" 컨텍스트 줄을 만든다. 없으면 빈 배열(비파괴).
 function storeProfileBlock(input: DraftInput): (string | null)[] {
@@ -87,6 +98,7 @@ function restaurantPrompt(input: DraftInput): BuiltPrompt {
     "",
     "[출력 형식]",
     OUTPUT_SCHEMA,
+    ...visionLines(input),
   ].join("\n");
 
   const user = userBlock([
@@ -126,6 +138,7 @@ function productPrompt(input: DraftInput): BuiltPrompt {
     "",
     "[출력 형식]",
     OUTPUT_SCHEMA,
+    ...visionLines(input),
   ].join("\n");
 
   const user = userBlock([

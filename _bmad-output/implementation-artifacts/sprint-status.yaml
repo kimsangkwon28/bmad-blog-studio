@@ -83,7 +83,7 @@ development_status:
   # Epic 7 — 사진 Vision 분석 & 인터리브 결과 (Phase 2)
   epic-7: in-progress
   7-1-photo-send-privacy-notice: done
-  7-2-vision-call-body-reflection: backlog
+  7-2-vision-call-body-reflection: done
   7-3-interleave-blocks: backlog
   7-4-profile-vision-demo: backlog
 

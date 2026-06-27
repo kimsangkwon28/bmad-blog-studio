@@ -10,7 +10,7 @@
 // 기본 GENERATION_MODE=mock이므로 이 경로는 사용자가 claude로 전환하기 전까지 실행되지 않는다.
 import Anthropic from "@anthropic-ai/sdk";
 import type { DraftGenerator } from "./DraftGenerator";
-import type { DraftInput, DraftResult } from "@/types";
+import type { DraftInput, DraftResult, ImageInput } from "@/types";
 import { GeneratorError } from "./GeneratorError";
 import { buildPrompt } from "@/server/prompts/buildPrompt";
 import { parseResponse } from "@/server/parseResponse";
@@ -25,6 +25,23 @@ function extractText(msg: Anthropic.Message): string {
     .join("");
 }
 
+// ImageInput[] → Anthropic image content 블록(base64). (Story 7.2, claude-api 레퍼런스 포맷)
+function imageBlocks(images: ImageInput[]): Anthropic.ImageBlockParam[] {
+  return images.map((img) => ({
+    type: "image",
+    source: { type: "base64", media_type: img.mediaType, data: img.dataBase64 },
+  }));
+}
+
+// user 메시지 content 구성: 사진이 있으면 image 블록 + 텍스트 배열, 없으면 문자열(무회귀).
+function buildUserContent(
+  userPrompt: string,
+  images?: ImageInput[],
+): Anthropic.MessageParam["content"] {
+  if (!images || images.length === 0) return userPrompt;
+  return [...imageBlocks(images), { type: "text", text: userPrompt }];
+}
+
 export const claudeGenerator: DraftGenerator = {
   async generate(input: DraftInput): Promise<DraftResult> {
     // 키 관리(AC-4.1.2/4.1.3): 서버 전용 환경변수에서만 읽는다. 미설정 시 MISSING_API_KEY.
@@ -37,11 +54,13 @@ export const claudeGenerator: DraftGenerator = {
 
     // Story 4.2: 입력+규칙으로 단일 프롬프트 조립(system/user).
     const prompt = buildPrompt(input);
+    const hasImages = !!input.images && input.images.length > 0;
 
-    // Story 4.3: 단일 호출로 제목3·본문·태그·가이드를 한 번에 요청(AC-5.1).
-    // Story 4.4: 타임아웃 상한 + abort + 오류 분류.
-    const controller = new AbortController();
-    try {
+    // 단일 호출 헬퍼(Story 4.3·4.4). content는 사진 유무에 따라 배열/문자열(Story 7.2).
+    const callOnce = async (
+      content: Anthropic.MessageParam["content"],
+    ): Promise<DraftResult> => {
+      const controller = new AbortController();
       const msg = await withTimeout(
         client.messages.create(
           {
@@ -49,16 +68,36 @@ export const claudeGenerator: DraftGenerator = {
             max_tokens: GENERATION_CONFIG.maxTokens,
             temperature: GENERATION_CONFIG.temperature,
             system: prompt.system,
-            messages: [{ role: "user", content: prompt.user }],
+            messages: [{ role: "user", content }],
           },
           { signal: controller.signal },
         ),
         GENERATION_CONFIG.timeoutMs,
         () => controller.abort(), // 타임아웃 시 진행 중 요청 취소(고아 요청 방지)
       );
-
       // 응답 텍스트 추출 → DraftResult 파싱(필드 방어, 실패 시 PARSE_FAILED).
       return parseResponse(extractText(msg));
+    };
+
+    try {
+      try {
+        // 1차: 사진 포함(있으면 image content 블록 + 텍스트). 없으면 문자열 그대로.
+        return await callOnce(buildUserContent(prompt.user, input.images));
+      } catch (e) {
+        // AC-17.3 graceful 폴백: 사진 포함 호출 실패 시 텍스트-only로 1회 재시도.
+        // (타임아웃은 사진과 무관하므로 폴백하지 않고 그대로 전파.)
+        if (
+          hasImages &&
+          !(e instanceof GeneratorError && e.code === "TIMEOUT")
+        ) {
+          // base64는 로그에 남기지 않는다(NFR-10) — 사유만 기록.
+          console.warn(
+            "[claudeGenerator] 사진 포함 생성 실패 → 텍스트-only로 폴백합니다.",
+          );
+          return await callOnce(prompt.user);
+        }
+        throw e;
+      }
     } catch (e) {
       // 이미 분류된 오류(TIMEOUT/PARSE_FAILED 등)는 코드 보존. 그 외 SDK/네트워크 예외만 UPSTREAM으로 래핑.
       if (e instanceof GeneratorError) throw e;

@@ -93,10 +93,13 @@ export default function CommonFields({ value, onChange }: CommonFieldsProps) {
                 checked={value.tone === option.value}
                 onChange={() => handleTone(option.value)}
               />
-              <span className={styles.toneLabel}>{option.label}</span>
-              {option.description && (
-                <span className={styles.toneDesc}>{option.description}</span>
-              )}
+              <span className={styles.toneDot} aria-hidden="true" />
+              <span className={styles.toneText}>
+                <span className={styles.toneLabel}>{option.label}</span>
+                {option.description && (
+                  <span className={styles.toneDesc}>{option.description}</span>
+                )}
+              </span>
             </label>
           ))}
         </div>

@@ -1,8 +1,8 @@
-/* BodyDraft — 본문 초안(Story 3.2). 줄바꿈 보존(pre-wrap) + 복사 버튼(Story 3.3). */
+/* BodyDraft — 본문 초안(inset 패널 + 복사, 참고 디자인). */
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .toolbar {
@@ -13,10 +13,11 @@
 .body {
   white-space: pre-wrap;
   word-break: break-word;
-  padding: 16px 18px;
-  font-size: 1rem;
-  line-height: 1.8;
-  background: #fafafa;
-  border: 1px solid #ececec;
-  border-radius: 8px;
+  padding: 20px;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }

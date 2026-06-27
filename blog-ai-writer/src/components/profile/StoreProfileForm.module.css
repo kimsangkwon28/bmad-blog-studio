@@ -1,55 +1,71 @@
-/* StoreProfileForm — 가게 프로필 입력 카드(Story 6.1). 폼 스타일은 CommonFields와 통일. */
+/* StoreProfileForm — 가게 프로필 입력 카드(참고 디자인 토큰 적용). */
 .wrap {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--color-border, #e2e2e2);
-  border-radius: 10px;
-  background: #fafafa;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  background: var(--surface-2);
 }
 
 .title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .help {
   margin: 0;
-  font-size: 0.82rem;
-  color: #6b6b6b;
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   border: none;
   padding: 0;
   margin: 0;
 }
 
 .label {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .required {
-  color: #c0392b;
+  color: var(--accent);
 }
 
 .optional {
-  color: #9b9b9b;
-  font-weight: 400;
-  font-size: 0.8rem;
+  color: var(--text-3);
+  font-weight: 500;
+  font-size: 12px;
 }
 
 .input {
-  padding: 9px 12px;
-  border: 1px solid var(--color-border, #cfcfcf);
-  border-radius: 6px;
-  font-size: 0.95rem;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+
+.input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .tones {
@@ -62,7 +78,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.9rem;
+  font-size: 13px;
 }
 
 .actions {
@@ -73,30 +89,44 @@
 }
 
 .save {
-  padding: 9px 18px;
+  padding: 10px 18px;
   border: none;
-  border-radius: 6px;
-  background: #2d6cdf;
-  color: #fff;
-  font-weight: 600;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
+  transition: background 0.15s;
+}
+
+.save:hover:not(:disabled) {
+  background: var(--accent-h);
 }
 
 .save:disabled {
-  background: #b9c7e6;
+  background: var(--border);
+  color: var(--text-3);
   cursor: not-allowed;
 }
 
 .delete {
-  padding: 9px 14px;
-  border: 1px solid var(--color-border, #cfcfcf);
-  border-radius: 6px;
-  background: #fff;
-  color: #555;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: inherit;
   cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.delete:hover {
+  border-color: var(--border-strong);
 }
 
 .feedback {
-  font-size: 0.85rem;
-  color: #2e7d32;
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 600;
 }

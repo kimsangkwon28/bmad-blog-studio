@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import AppHeader from "@/components/AppHeader";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
 
 export const metadata: Metadata = {
@@ -15,7 +16,16 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko">
+      <head>
+        {/* Pretendard — 참고 디자인 폰트(jsdelivr CDN). */}
+        <link rel="preconnect" href="https://fastly.jsdelivr.net" />
+        <link
+          rel="stylesheet"
+          href="https://fastly.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css"
+        />
+      </head>
       <body>
+        <AppHeader />
         <DisclaimerBanner />
         {children}
       </body>

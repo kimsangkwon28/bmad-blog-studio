@@ -1,13 +1,16 @@
-/* DisclaimerBanner — 전 화면 상단 고정 노출 면책 띠.
-   globals.css의 --color-notice-* 토큰 재사용. 데스크톱 우선 + 모바일 줄바꿈(NFR-8). */
+/* DisclaimerBanner — 전 화면 상단 면책 띠(앰버, 참고 디자인). */
 .banner {
   margin: 0;
-  padding: 10px 24px;
+  display: flex;
+  justify-content: center;
+  padding: 9px 20px;
+  background: var(--amber-bg);
+  border-bottom: 1px solid var(--amber-line);
+  color: var(--amber-text);
   text-align: center;
-  font-size: 0.88rem;
-  color: #7a5c00;
-  background: var(--color-notice-bg);
-  border-bottom: 1px solid var(--color-notice-border);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
   word-break: keep-all;
   overflow-wrap: break-word;
 }

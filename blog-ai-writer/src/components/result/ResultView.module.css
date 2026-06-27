@@ -1,17 +1,23 @@
-/* ResultView — 결과 컨테이너 레이아웃(Story 3.2). */
+/* ResultView — 결과 컨테이너(섹션 카드 레이아웃, 참고 디자인). */
 .view {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
 }
 
 .heading {
-  font-size: 1.15rem;
+  font-size: 16px;
   font-weight: 700;
+  color: var(--text);
 }

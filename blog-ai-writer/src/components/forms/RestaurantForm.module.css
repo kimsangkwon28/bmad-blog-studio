@@ -1,55 +1,79 @@
-/* RestaurantForm — 맛집/카페 전용 입력 폼. 세로 스택, 데스크톱 우선 + 모바일 대응.
-   CommonFields.module.css와 동일 결의 필드 스타일(폼 3개째 생기는 Story 2.3에서 공유 추출 검토). */
+/* RestaurantForm — 맛집/카페 전용 입력(섹션 카드 + 2열 그리드, 참고 디자인). */
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
   width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* 자유 서술형(textarea) 필드는 한 줄 전체 차지 */
+.field:has(.textarea) {
+  grid-column: 1 / -1;
 }
 
 .label {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
 }
 
 .required {
-  color: #c0392b;
+  color: var(--accent);
 }
 
 .optional {
-  color: var(--color-muted);
-  font-weight: 400;
-  font-size: 0.85rem;
+  color: var(--text-3);
+  font-weight: 500;
+  font-size: 12px;
 }
 
 .input,
 .textarea {
   width: 100%;
-  padding: 10px 12px;
-  font-size: 0.95rem;
+  padding: 12px 14px;
+  font-size: 14px;
   font-family: inherit;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
 }
 
-.input:focus-visible,
-.textarea:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 1px;
+.input {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .textarea {
+  min-height: 74px;
+  line-height: 1.6;
   resize: vertical;
 }
 
 .error {
   margin: 0;
-  font-size: 0.85rem;
-  color: #c0392b;
+  font-size: 12px;
+  color: var(--danger);
 }

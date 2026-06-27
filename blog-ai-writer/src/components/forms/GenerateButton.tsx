@@ -24,7 +24,14 @@ export default function GenerateButton({
         disabled={disabled}
         onClick={onGenerate}
       >
-        생성하기
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 3v4" />
+          <path d="M19 17v4" />
+          <path d="M3 5h4" />
+          <path d="M17 19h4" />
+          <path d="M9.5 9.5 4 20l10.5-5.5L20 4Z" />
+        </svg>
+        초안 생성하기
       </button>
       {disabled && missing.length > 0 && (
         <p className={styles.hint}>

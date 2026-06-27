@@ -1,8 +1,8 @@
-/* TagList — 태그 칩 목록(Story 3.2) + 일괄 복사(Story 3.3). */
+/* TagList — 태그 칩(accent pill, 참고 디자인). */
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .toolbar {
@@ -19,8 +19,10 @@
 
 .tag {
   padding: 6px 12px;
-  font-size: 0.9rem;
-  color: var(--color-text);
-  background: #eef3ff;
-  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 99px;
 }

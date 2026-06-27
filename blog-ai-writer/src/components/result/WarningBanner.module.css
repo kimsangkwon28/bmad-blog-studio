@@ -1,11 +1,10 @@
-/* WarningBanner — Soft Warning 정보성 배너(Story 5.2). 차단이 아닌 주의 환기.
-   globals.css의 --color-notice-* 토큰 재사용(면책 배너와 톤 통일). */
+/* WarningBanner — Soft Warning 정보성 배너(Story 5.2, 앰버 토큰). 차단이 아닌 주의 환기. */
 .banner {
   padding: 14px 18px;
-  border: 1px solid var(--color-notice-border);
-  border-radius: 8px;
-  background: var(--color-notice-bg);
-  color: #7a5c00;
+  border: 1px solid var(--amber-line);
+  border-radius: var(--r-sm);
+  background: var(--amber-bg);
+  color: var(--amber-text);
 }
 
 .title {

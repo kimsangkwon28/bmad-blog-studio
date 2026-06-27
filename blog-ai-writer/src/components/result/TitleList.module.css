@@ -1,8 +1,8 @@
-/* TitleList — 제목 후보 3개 번호형 목록(Story 3.2) + 개별/일괄 복사(Story 3.3). */
+/* TitleList — 제목 후보 번호형 목록(참고 디자인: accent 번호 배지). */
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .toolbar {
@@ -14,7 +14,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   counter-reset: title;
 }
 
@@ -22,19 +22,36 @@
   counter-increment: title;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  background: #f6f6f6;
-  border-radius: 8px;
+  gap: 13px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+  transition: border-color 0.15s;
+}
+
+.item:hover {
+  border-color: var(--accent-line);
+}
+
+.item::before {
+  content: counter(title);
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .text {
-  font-size: 1.05rem;
+  flex: 1;
+  font-size: 14.5px;
   font-weight: 600;
-}
-
-.text::before {
-  content: counter(title) ". ";
-  color: var(--color-muted);
+  line-height: 1.45;
 }

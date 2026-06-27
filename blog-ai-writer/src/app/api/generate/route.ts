@@ -13,6 +13,7 @@ import type {
   ApiErrorCode,
 } from "@/types";
 import { validateInput } from "@/lib/validateInput";
+import { preGenerationGuard } from "@/server/guardrails/preGenerationGuard";
 import { getGenerator } from "@/server/generator";
 import { GeneratorError } from "@/server/generator/GeneratorError";
 
@@ -157,9 +158,9 @@ export async function POST(req: Request) {
     ...(blogType === "restaurant" ? { restaurant } : { product }),
   };
 
-  // Epic 5(Story 5.1): 금지 업종/표현 Hard Block — 생성 호출 전 차단(비용 0).
-  //   const blocked = preGenerationGuard(input);
-  //   if (blocked) return err("BLOCKED_CATEGORY", blocked.message, 422);
+  // Epic 5(Story 5.1): 금지 업종/표현 Hard Block — 생성 호출 전 차단(비용 0, AC-12.3).
+  const blocked = preGenerationGuard(input);
+  if (blocked) return err("BLOCKED_CATEGORY", blocked.message, 422);
 
   try {
     const result = await getGenerator().generate(input);

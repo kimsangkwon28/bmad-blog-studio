@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-21
-last_updated: 2026-06-22
+last_updated: 2026-06-23
 project: Blog auto writing program
 project_key: NOKEY
 tracking_system: file-system
@@ -76,8 +76,8 @@ development_status:
   epic-4-retrospective: optional
 
   # Epic 5 — 안전장치 & 가드레일
-  epic-5: backlog
-  5-1-regulated-industry-hard-block: backlog
+  epic-5: in-progress
+  5-1-regulated-industry-hard-block: done
   5-2-exaggeration-soft-warning: backlog
   5-3-no-ranking-guarantee-disclaimer: backlog
   epic-5-retrospective: optional

@@ -10,6 +10,7 @@ import TagList from "./TagList";
 import RevisionGuide from "./RevisionGuide";
 import FeedbackWidget from "./FeedbackWidget";
 import WarningBanner from "./WarningBanner";
+import ResultDisclaimer from "./ResultDisclaimer";
 import styles from "./ResultView.module.css";
 
 interface ResultViewProps {
@@ -45,6 +46,9 @@ export default function ResultView({ result, warnings }: ResultViewProps) {
 
       {/* FR-15 결과 피드백(Story 3.5) — 결과 화면 하단. */}
       <FeedbackWidget />
+
+      {/* 초안·확인 필요·상위노출 비보장 면책(Story 5.3) — 항상 노출. */}
+      <ResultDisclaimer />
     </div>
   );
 }

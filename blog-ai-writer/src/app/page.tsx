@@ -19,6 +19,7 @@ import RestaurantForm from "@/components/forms/RestaurantForm";
 import ProductForm from "@/components/forms/ProductForm";
 import ImageUploader from "@/components/forms/ImageUploader";
 import GenerateButton from "@/components/forms/GenerateButton";
+import StoreProfileForm from "@/components/profile/StoreProfileForm";
 import ResultView from "@/components/result/ResultView";
 import { validateInput } from "@/lib/validateInput";
 import styles from "./page.module.css";
@@ -154,6 +155,8 @@ export default function Home() {
           <p className={styles.selectedType}>
             선택한 유형: <strong>{selectedLabel}</strong>
           </p>
+          {/* 가게 프로필(Story 6.1) — 저장·수정·삭제. 자동 적용은 Story 6.2. */}
+          <StoreProfileForm />
           <CommonFields value={commonInput} onChange={setCommonInput} />
           {blogType === "restaurant" && (
             <RestaurantForm

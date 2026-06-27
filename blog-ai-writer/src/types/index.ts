@@ -40,7 +40,17 @@ export interface ProductInput {
   brandOrStore?: string; // 구매처 또는 브랜드명 (선택)
 }
 
-// 생성 시점 확정 입력 (Story 3.1, Architecture §3). 사진 미포함 — 서버로 전송하지 않는다.
+// 가게 프로필 (Epic 6 / FR-16, Architecture §3·§18). Phase 2는 브라우저 localStorage에 영속.
+// Phase 3(Epic 8)에서 계정 귀속으로 마이그레이션 — schemaVersion으로 버전 관리.
+export interface StoreProfile {
+  storeName: string; // 가게명
+  category: string; // 업종
+  mood?: string; // 분위기 (선택)
+  target?: string; // 타겟(추천 대상) (선택)
+  defaultTone?: Tone; // 기본 톤 (선택)
+}
+
+// 생성 시점 확정 입력 (Story 3.1, Architecture §3).
 // CommonInput(편집 상태, tone null 가능)과 달리 DraftInput.tone은 검증 통과 후의 확정 Tone이다.
 // 편집 상태 → DraftInput 조립은 Story 3.4(라우트 연결)에서 수행한다.
 export interface DraftInput {
@@ -50,6 +60,7 @@ export interface DraftInput {
   emphasis?: string; // 강조하고 싶은 내용 (선택)
   restaurant?: RestaurantInput; // blogType === 'restaurant'
   product?: ProductInput; // blogType === 'product'
+  storeProfile?: StoreProfile; // [Epic 6] 저장된 가게 프로필을 프롬프트에 결합 (optional·비파괴)
 }
 
 // 생성 결과 (Story 3.1, Architecture §3). Mock과 Claude가 동일하게 채우는 고정 계약.

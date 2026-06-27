@@ -54,8 +54,10 @@ export default function ResultView({ result, warnings, imageUrls }: ResultViewPr
         <RevisionGuide guide={result.revisionGuide} />
       </section>
 
-      {/* FR-15 결과 피드백(Story 3.5) — 결과 화면 하단. */}
-      <FeedbackWidget />
+      {/* FR-15 결과 피드백(Story 3.5) — 결과 화면 하단. Story 7.4: Vision 글 여부를 측정에 전달. */}
+      <FeedbackWidget
+        usedVision={(imageUrls?.length ?? 0) > 0 || (result.blocks?.length ?? 0) > 0}
+      />
 
       {/* 초안·확인 필요·상위노출 비보장 면책(Story 5.3) — 항상 노출. */}
       <ResultDisclaimer />

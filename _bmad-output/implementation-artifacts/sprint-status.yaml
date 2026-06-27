@@ -81,11 +81,11 @@ development_status:
   6-2-profile-autoload-prefill: done
 
   # Epic 7 — 사진 Vision 분석 & 인터리브 결과 (Phase 2)
-  epic-7: in-progress
+  epic-7: done
   7-1-photo-send-privacy-notice: done
   7-2-vision-call-body-reflection: done
   7-3-interleave-blocks: done
-  7-4-profile-vision-demo: backlog
+  7-4-profile-vision-demo: done
 
   # Epic 5 — 안전장치 & 가드레일
   epic-5: done

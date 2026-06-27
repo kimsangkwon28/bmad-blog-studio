@@ -11,7 +11,11 @@ import styles from "./FeedbackWidget.module.css";
 
 type Answers = Partial<Record<keyof Feedback, boolean>>;
 
-export default function FeedbackWidget() {
+interface FeedbackWidgetProps {
+  usedVision?: boolean; // Story 7.4 — 가치 검증 측정(Vision vs 텍스트-only).
+}
+
+export default function FeedbackWidget({ usedVision = false }: FeedbackWidgetProps) {
   const [answers, setAnswers] = useState<Answers>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -31,7 +35,7 @@ export default function FeedbackWidget() {
       isPublishable: answers.isPublishable ?? false,
       willReuse: answers.willReuse ?? false,
     };
-    recordFeedback(feedback);
+    recordFeedback(feedback, { usedVision });
     setSubmitted(true);
   };
 

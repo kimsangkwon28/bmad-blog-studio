@@ -103,6 +103,25 @@ export default function Home() {
     }
   };
 
+  // 프로필+Vision 결합 첫 글(Story 7.4): 저장 프로필에서 파생 가능한 값을 입력에 프리필한다.
+  // 기존 값 비파괴(비어 있을 때만). 남은 필수값(지역·메뉴 등)은 사용자가 채운다(검증 비우회).
+  const fillFromProfile = () => {
+    if (!storeProfile) return;
+    setCommonInput((prev) => ({
+      ...prev,
+      keywords:
+        prev.keywords.length === 0
+          ? [storeProfile.storeName, storeProfile.category].filter(Boolean)
+          : prev.keywords,
+      tone: prev.tone ?? storeProfile.defaultTone ?? null,
+    }));
+    if (blogType === "restaurant") {
+      setRestaurantInput((prev) =>
+        prev.placeName ? prev : { ...prev, placeName: storeProfile.storeName },
+      );
+    }
+  };
+
   const handleSelect = (type: BlogType) => {
     setBlogType(type);
     setScreen("form");
@@ -205,6 +224,16 @@ export default function Home() {
           </p>
           {/* 가게 프로필(Story 6.1·6.2) — 저장·수정·삭제 + 변경 즉시 생성 결합 반영. */}
           <StoreProfileForm onChange={handleProfileChange} />
+          {/* 프로필+Vision 첫 글 데모(Story 7.4) — 프로필이 있으면 입력 프리필. 무로그인·무제한. */}
+          {storeProfile && (
+            <button
+              type="button"
+              className={styles.secondaryAction}
+              onClick={fillFromProfile}
+            >
+              저장한 프로필로 입력 채우기
+            </button>
+          )}
           <CommonFields value={commonInput} onChange={setCommonInput} />
           {blogType === "restaurant" && (
             <RestaurantForm

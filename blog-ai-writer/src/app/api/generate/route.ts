@@ -208,6 +208,8 @@ export async function POST(req: Request) {
   const blocked = preGenerationGuard(input);
   if (blocked) return err("BLOCKED_CATEGORY", blocked.message, 422);
 
+  // Phase 2(Story 7.4): 무로그인·무제한 데모 — 결제/로그인/횟수 게이트 없음.
+  //   계정 메터링·무료 게이트·PG 결제는 Phase 3(Epic 8)에서 이 위치/route에 삽입된다.
   try {
     const result = await getGenerator().generate(input);
     // Epic 5(Story 5.2): 생성 후 과장/상위노출 보장 표현 Soft Warning(차단 아님).

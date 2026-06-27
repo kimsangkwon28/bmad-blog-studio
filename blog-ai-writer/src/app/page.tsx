@@ -2,7 +2,7 @@
 
 // 화면 상태 머신(select→form→loading→result/error). 면책 배너는 layout.tsx가 전 화면 고정 노출(Story 1.3).
 // Story 2.x: 폼/검증. Story 3.4: /api/generate 연결 + loading/result/error + 재생성/입력 보존.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   BlogType,
   CommonInput,
@@ -10,8 +10,10 @@ import type {
   ProductInput,
   DraftInput,
   DraftResult,
+  StoreProfile,
   Warning,
 } from "@/types";
+import { loadStoreProfile } from "@/lib/storeProfile";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
 import CommonFields from "@/components/forms/CommonFields";
@@ -56,6 +58,8 @@ export default function Home() {
   });
   // 사진(Story 2.4): 미리보기 전용, 외부 전송 없음.
   const [images, setImages] = useState<File[]>([]);
+  // 가게 프로필(Story 6.2): 자동 로드 → 생성 요청 결합. localStorage는 클라이언트에서만.
+  const [storeProfile, setStoreProfile] = useState<StoreProfile | null>(null);
   // 생성 결과/오류/진행 플래그(Story 3.4).
   const [result, setResult] = useState<DraftResult | null>(null);
   // Soft Warning(Story 5.2) — 결과와 함께 보관해 결과 화면에 비차단 표시.
@@ -64,6 +68,29 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   // 동기 중복 호출 가드(Story 3.4 리뷰 수정) — isLoading 상태보다 즉시 반영.
   const inFlightRef = useRef(false);
+
+  // 재방문 자동 로드(AC-16.2): 저장된 프로필을 읽어 상태에 보관하고, 기본 톤이 있으면
+  // 아직 톤 미선택일 때만 공통 입력 톤을 프리필한다(사용자 선택을 덮어쓰지 않음).
+  useEffect(() => {
+    const saved = loadStoreProfile();
+    if (!saved) return;
+    setStoreProfile(saved);
+    if (saved.defaultTone) {
+      setCommonInput((prev) =>
+        prev.tone === null ? { ...prev, tone: saved.defaultTone! } : prev,
+      );
+    }
+  }, []);
+
+  // StoreProfileForm 저장/삭제 → 즉시 반영(AC-16.5). 저장 시 톤 프리필도 동일 규칙 적용.
+  const handleProfileChange = (next: StoreProfile | null) => {
+    setStoreProfile(next);
+    if (next?.defaultTone) {
+      setCommonInput((prev) =>
+        prev.tone === null ? { ...prev, tone: next.defaultTone! } : prev,
+      );
+    }
+  };
 
   const handleSelect = (type: BlogType) => {
     setBlogType(type);
@@ -94,6 +121,8 @@ export default function Home() {
       ...(blogType === "restaurant"
         ? { restaurant: restaurantInput }
         : { product: productInput }),
+      // 가게 프로필 결합(Story 6.2, AC-16.4). 없으면 미포함(비파괴).
+      ...(storeProfile ? { storeProfile } : {}),
     };
 
     setIsLoading(true);
@@ -155,8 +184,8 @@ export default function Home() {
           <p className={styles.selectedType}>
             선택한 유형: <strong>{selectedLabel}</strong>
           </p>
-          {/* 가게 프로필(Story 6.1) — 저장·수정·삭제. 자동 적용은 Story 6.2. */}
-          <StoreProfileForm />
+          {/* 가게 프로필(Story 6.1·6.2) — 저장·수정·삭제 + 변경 즉시 생성 결합 반영. */}
+          <StoreProfileForm onChange={handleProfileChange} />
           <CommonFields value={commonInput} onChange={setCommonInput} />
           {blogType === "restaurant" && (
             <RestaurantForm

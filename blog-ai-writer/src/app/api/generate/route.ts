@@ -8,6 +8,7 @@ import type {
   DraftInput,
   RestaurantInput,
   ProductInput,
+  StoreProfile,
   ErrorResponse,
   GenerateResponse,
   ApiErrorCode,
@@ -134,6 +135,25 @@ export async function POST(req: Request) {
   };
   const emphasis = str(body.emphasis);
 
+  // 가게 프로필(Epic 6): 미신뢰 입력 정규화. 가게명·업종이 모두 있을 때만 결합(빈 프로필 무시).
+  // defaultTone은 클라이언트 톤 프리필 용도라 생성 결합 대상에서 제외(생성 tone은 DraftInput.tone).
+  const rawProfile = asObject(body.storeProfile);
+  const profileName = str(rawProfile.storeName).trim();
+  const profileCategory = str(rawProfile.category).trim();
+  const storeProfile: StoreProfile | undefined =
+    profileName && profileCategory
+      ? {
+          storeName: profileName,
+          category: profileCategory,
+          ...(str(rawProfile.mood).trim()
+            ? { mood: str(rawProfile.mood).trim() }
+            : {}),
+          ...(str(rawProfile.target).trim()
+            ? { target: str(rawProfile.target).trim() }
+            : {}),
+        }
+      : undefined;
+
   // 클라이언트 검증을 신뢰하지 않고 동일 규칙을 재수행(검증 단일 출처, NFR-6).
   const { valid, missing } = validateInput({
     blogType,
@@ -157,6 +177,7 @@ export async function POST(req: Request) {
     tone: tone as Tone,
     emphasis: emphasis || undefined,
     ...(blogType === "restaurant" ? { restaurant } : { product }),
+    ...(storeProfile ? { storeProfile } : {}),
   };
 
   // Epic 5(Story 5.1): 금지 업종/표현 Hard Block — 생성 호출 전 차단(비용 0, AC-12.3).

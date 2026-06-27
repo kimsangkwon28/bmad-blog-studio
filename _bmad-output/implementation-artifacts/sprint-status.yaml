@@ -76,9 +76,9 @@ development_status:
   epic-4-retrospective: optional
 
   # Epic 6 — 가게 프로필 등록 & 저장 (Phase 2)
-  epic-6: in-progress
+  epic-6: done
   6-1-store-profile-localstorage: done
-  6-2-profile-autoload-prefill: backlog
+  6-2-profile-autoload-prefill: done
 
   # Epic 5 — 안전장치 & 가드레일
   epic-5: done

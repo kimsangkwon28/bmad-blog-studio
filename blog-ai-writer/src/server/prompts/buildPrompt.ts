@@ -45,10 +45,24 @@ function userBlock(lines: (string | null)[]): string {
   return lines.filter((l): l is string => l !== null).join("\n");
 }
 
+// 가게 프로필 결합 지점(Story 6.2, Architecture §8·§18). Vision(Epic 7)과 공유하는 단일 합류 지점.
+// input.storeProfile이 있으면 "가게 정보" 컨텍스트 줄을 만든다. 없으면 빈 배열(비파괴).
+function storeProfileBlock(input: DraftInput): (string | null)[] {
+  const sp = input.storeProfile;
+  if (!sp) return [];
+  return [
+    field("가게명", sp.storeName),
+    field("업종", sp.category),
+    field("가게 분위기", sp.mood),
+    field("주요 타겟", sp.target),
+  ];
+}
+
 function commonUserHead(input: DraftInput): (string | null)[] {
   return [
     field("핵심 키워드", input.keywords.join(", ")),
     field("강조하고 싶은 내용", input.emphasis),
+    ...storeProfileBlock(input),
   ];
 }
 

@@ -14,6 +14,7 @@ import type {
 } from "@/types";
 import { validateInput } from "@/lib/validateInput";
 import { preGenerationGuard } from "@/server/guardrails/preGenerationGuard";
+import { postGenerationScan } from "@/server/guardrails/postGenerationScan";
 import { getGenerator } from "@/server/generator";
 import { GeneratorError } from "@/server/generator/GeneratorError";
 
@@ -164,8 +165,10 @@ export async function POST(req: Request) {
 
   try {
     const result = await getGenerator().generate(input);
-    // Epic 5(Story 5.2): const warnings = postGenerationScan(result);
-    const respBody: GenerateResponse = { result };
+    // Epic 5(Story 5.2): 생성 후 과장/상위노출 보장 표현 Soft Warning(차단 아님).
+    const warnings = postGenerationScan(result);
+    const respBody: GenerateResponse =
+      warnings.length > 0 ? { result, warnings } : { result };
     return NextResponse.json(respBody);
   } catch (e) {
     // Story 4.1: MISSING_API_KEY 매핑 추가. UPSTREAM/PARSE/TIMEOUT 세분화는 Story 4.4.

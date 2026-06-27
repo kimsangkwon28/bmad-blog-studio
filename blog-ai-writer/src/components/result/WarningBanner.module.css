@@ -1,0 +1,30 @@
+/* WarningBanner — Soft Warning 정보성 배너(Story 5.2). 차단이 아닌 주의 환기.
+   globals.css의 --color-notice-* 토큰 재사용(면책 배너와 톤 통일). */
+.banner {
+  padding: 14px 18px;
+  border: 1px solid var(--color-notice-border);
+  border-radius: 8px;
+  background: var(--color-notice-bg);
+  color: #7a5c00;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

@@ -78,6 +78,6 @@ development_status:
   # Epic 5 — 안전장치 & 가드레일
   epic-5: in-progress
   5-1-regulated-industry-hard-block: done
-  5-2-exaggeration-soft-warning: backlog
+  5-2-exaggeration-soft-warning: done
   5-3-no-ranking-guarantee-disclaimer: backlog
   epic-5-retrospective: optional

@@ -10,6 +10,7 @@ import type {
   ProductInput,
   DraftInput,
   DraftResult,
+  Warning,
 } from "@/types";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import TypeSelector from "@/components/TypeSelector";
@@ -56,6 +57,8 @@ export default function Home() {
   const [images, setImages] = useState<File[]>([]);
   // 생성 결과/오류/진행 플래그(Story 3.4).
   const [result, setResult] = useState<DraftResult | null>(null);
+  // Soft Warning(Story 5.2) — 결과와 함께 보관해 결과 화면에 비차단 표시.
+  const [warnings, setWarnings] = useState<Warning[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   // 동기 중복 호출 가드(Story 3.4 리뷰 수정) — isLoading 상태보다 즉시 반영.
@@ -116,6 +119,8 @@ export default function Home() {
         throw new Error("생성 결과를 불러오지 못했습니다. 다시 시도해 주세요.");
       }
       setResult(data.result as DraftResult);
+      // warnings는 optional(비파괴 확장). 없으면 빈 배열.
+      setWarnings(Array.isArray(data.warnings) ? (data.warnings as Warning[]) : []);
       setScreen("result");
     } catch (e) {
       setErrorMessage(
@@ -184,7 +189,7 @@ export default function Home() {
 
       {screen === "result" && result !== null && (
         <section className={styles.resultSection}>
-          <ResultView result={result} />
+          <ResultView result={result} warnings={warnings} />
           <div className={styles.resultActions}>
             <button
               type="button"

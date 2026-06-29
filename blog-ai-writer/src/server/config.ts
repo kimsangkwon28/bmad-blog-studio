@@ -3,8 +3,11 @@
 // 값은 PRD v2.1 Q10 + Architecture §7 확정값.
 
 export const GENERATION_CONFIG = {
-  // 기본 모델 확정. 환경변수로 오버라이드 가능(미설정 시 기본값).
+  // [Claude 경로] 기본 모델 확정. 환경변수로 오버라이드 가능(미설정 시 기본값).
   model: process.env.CLAUDE_MODEL ?? "claude-sonnet-4-6",
+  // [OpenAI 경로] 기본 모델. 환경변수 OPENAI_MODEL로 오버라이드 가능.
+  // gpt-4o는 Vision(image input)·긴 출력·JSON 지시를 모두 지원 → 기존 프롬프트 그대로 재사용 가능.
+  openaiModel: process.env.OPENAI_MODEL ?? "gpt-4o",
   // 본문 1,200~1,800자 + 제목3·태그·가이드를 한 번에 담기 위해 8192로 상향(PRD v2.1 확정).
   maxTokens: 8192,
   // temperature/top_p는 하나만 사용(둘 다 동시 조정 금지).

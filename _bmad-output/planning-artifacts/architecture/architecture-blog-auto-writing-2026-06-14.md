@@ -1,11 +1,11 @@
 ---
 title: "Architecture: 네이버 블로그 AI 글쓰기 도구 (MVP)"
 status: draft
-version: 2.0
+version: 3.0
 created: 2026-06-14
-updated: 2026-06-14
+updated: 2026-06-22
 author: Winston (Architect)
-source_prd: ../prd/PRD-blog-auto-writing-2026-06-14.md  # PRD v2.1 기준
+source_prd: ../prd/PRD-blog-auto-writing-2026-06-14.md  # PRD v3.0 기준
 source_epics: ../epics/epics-and-stories-blog-auto-writing-2026-06-14.md
 intended_consumer: Codex (구현 에이전트)
 ---
@@ -15,6 +15,19 @@ intended_consumer: Codex (구현 에이전트)
 > 설계 원칙: **작게, DB 없이, Mock→Claude 교체가 인터페이스 하나 뒤에서 일어나도록.**
 > 모든 비밀(API Key)은 서버 전용. 가드레일은 서버에서 우회 불가능하게.
 > Codex가 Story 1.1부터 순서대로 파일을 만들 수 있도록 경로·타입·시그니처를 구체화했다.
+
+## 변경 이력 (Architecture v2.0 → v3.0, PRD v3.0 제품 피벗)
+
+PRD v3.0의 제품 피벗(단발 초안 생성 → 가게 프로필 + 사진 Vision + 무료체험→결제 3단계)을 반영해 다음을 갱신·신설했다. **모든 신규 항목은 Phase 단계가 명시되어 있다(Phase 2 = Epic 6~7, Phase 3 = Epic 8).**
+- **사진 정책 반전(Vision 도입)**: v2.1의 **"사진 외부 미전송"(NFR-3·Q2·D-7) 철회**. 업로드 사진을 base64로 Claude Vision에 전송해 본문에 반영하되, **자체 서버에 저장하지 않고 생성 호출에만 사용 후 폐기**(NFR-10). §0·§3·§5·§7·§8·§9·§19에 반영.
+- **`DraftResult.blocks` 비파괴 확장**: 사진-텍스트 인터리브("사진1→텍스트→사진2→텍스트", 네이버 포스팅 순서) 결과를 위한 순서형 `blocks` 배열을 **optional**로 추가. 기존 `titles/body/tags/revisionGuide` 계약은 그대로 유지(§3·§5·§19).
+- **`DraftInput.images` 비파괴 확장**: 생성 요청에 image content 블록(base64)을 optional로 포함(§3·§5·§7·§9).
+- **가게 프로필(localStorage)**: 최초 1회 입력 → 무로그인·기기 단위 localStorage 저장·자동 로드, buildPrompt 결합(§2·§3·§18). Phase 3에서 계정 귀속 마이그레이션.
+- **계정·결제(Phase 3)**: 무료 첫 글 게이트(계정 귀속 메터링·서버 강제)·비밀번호리스 인증·PG(토스페이먼츠 등) 위임·영속 저장소 도입을 **Phase 3 로드맵**으로 추가(§1·§13·§15·§20). Phase 1~2는 여전히 DB·로그인 없음.
+- **구현 순서**: Epic 5(가드레일) → 6(프로필) → 7(Vision, 7.4 = 가치 검증 게이트) → 8(결제, Phase 3·가치 검증 후)(§13 근거·§15).
+- **정합성**: PRD v3.0 ↔ Epic v3.0 ↔ Architecture v3.0 정렬 완료(§17). 기존 v2.1 불일치 목록은 Epic v3.0 갱신으로 해소.
+
+---
 
 ## 변경 이력 (Architecture v1.0 → v2.0, PRD v2.1 반영)
 
@@ -34,26 +47,31 @@ PRD v2.1의 확정값(Resolved Decisions Q1~Q10, 신규 FR-15)을 반영해 다�
 
 ```
 [브라우저: React 클라이언트]
-  유형선택 → 입력폼 → [생성하기]
-        │  POST /api/generate  { blogType, tone, keywords, ... }  (사진 제외)
-        ▼
+  가게 프로필(localStorage, Epic 6) ─┐  ← 최초 1회 입력 후 자동 로드
+  유형선택 → 입력폼 + 사진 업로드 ───┤
+        [생성하기]                  ▼
+        │  POST /api/generate  { blogType, tone, keywords, storeProfile?, images?(base64) }
+        ▼   (사진 = image content 블록, base64. 서버 미저장 — 호출에만 사용 후 폐기 NFR-10)
 [Next.js Route Handler: 서버 전용]
   1) validateInput()        ── 공통+유형별 필수값 검증 (맛집:장소·지역·메뉴 / 제품:제품명·카테고리·장점)
   2) preGenerationGuard()   ── HARD BLOCK: 규제 업종 + 법적 리스크 표현 차단 (생성 호출 전, 비용 0)
   3) generator.generate()   ── DraftGenerator 인터페이스
         ├─ mock:   mockGenerator   (Epic 3)
-        └─ claude: claudeGenerator (Epic 4)  ── ANTHROPIC_API_KEY, claude-sonnet-4-6
+        └─ claude: claudeGenerator (Epic 4·7)  ── ANTHROPIC_API_KEY, claude-sonnet-4-6(Vision 지원 모델)
+        │         · input.images 있으면 image content 블록 + 텍스트로 Vision 호출(Epic 7)
   4) postGenerationScan()   ── SOFT WARNING: 과장 표현 스캔 → warnings (차단 아님)
         ▼
-  { result: DraftResult, warnings: Warning[] }
+  { result: DraftResult(+ blocks? = 사진-텍스트 인터리브), warnings: Warning[] }
         ▼
-[브라우저: 결과 화면]  제목3·본문·태그·가이드 + 복사 + 경고 배너 + 피드백 3문항(FR-15)
+[브라우저: 결과 화면]  제목3·본문·태그·가이드 + blocks(사진→텍스트 교차) + 복사 + 경고 배너 + 피드백 3문항(FR-15)
 ```
 
-- **사진은 이 흐름에 들어가지 않는다.** 브라우저 메모리에서 미리보기만. 외부 전송 없음(최대 5장/5MB/20MB).
+- **사진은 이제 이 흐름에 들어간다(Vision, Epic 7).** 브라우저에서 미리보기 + base64 인코딩 후 `/api/generate`로 전송해 본문에 반영. **자체 서버 미저장·생성 후 폐기·로그에 base64 미기록**(NFR-10). 제약은 그대로(최대 5장/5MB/20MB).
+- **가게 프로필(Epic 6)** 은 localStorage에서 자동 로드되어 입력에 결합된다(무로그인).
+- **응답에 `blocks`(optional)** 가 추가되어 사진-텍스트 인터리브 순서를 담는다 — 비파괴 확장이라 기존 화면은 `titles/body/tags/revisionGuide` 그대로 사용 가능(§3·§19).
 - **Mock↔Claude 전환은 환경변수 1개**(`GENERATION_MODE`)로 결정 — 코드 변경 없이 교체.
 - **Hard Block(생성 전 차단)** 과 **Soft Warning(생성 후 경고)** 은 서로 다른 단계 — §10에서 정밀 분리.
-- **회원가입/로그인/결제/호스팅은 MVP 제외** — 1차는 로컬 웹앱.
+- **계정/식별/결제(Phase 3 · Epic 8)는 별도 흐름** — 위 다이어그램은 Phase 1~2(생성)에 집중한다. 무료 게이트·계정 귀속 메터링·PG 결제는 §20 참조(Phase 1~2는 무로그인·DB 없음).
 
 ---
 
@@ -67,8 +85,20 @@ PRD v2.1의 확정값(Resolved Decisions Q1~Q10, 신규 FR-15)을 반영해 다�
 | 상태관리 | **React 내장 (useState/useReducer)** | 화면 1~2개 수준. Redux/Zustand 불필요(Rule of Three 미달). |
 | AI SDK | **@anthropic-ai/sdk** | 공식 SDK. 타임아웃·에러 타입 제공. 정확한 모델 ID/파라미터는 `claude-api` 레퍼런스로 확정. |
 | 런타임 | Node.js 18+ | Route Handler를 Node 런타임에서 실행(SDK 호환). |
+| 사진 입력 (Phase 2) | **브라우저 `FileReader`/base64** | Vision 전송용 base64 인코딩은 추가 라이브러리 불요(`lib/imageEncode.ts`). Vision 모델·이미지 제약은 `server/config.ts`에서 관리(§7·§19). |
+| 프로필 저장 (Phase 2) | **브라우저 localStorage** | 무로그인·기기 단위. 별도 라이브러리·DB 불요(`lib/storeProfile.ts`, §18). |
 
-> **넣지 않는 것**: DB, ORM, 인증 라이브러리, 상태관리 라이브러리, CSS 프레임워크 런타임. 전부 MVP 과설계.
+> **넣지 않는 것 (Phase 1~2)**: DB, ORM, 인증 라이브러리, 상태관리 라이브러리, CSS 프레임워크 런타임. Phase 1~2는 **DB 없음·무로그인** 유지 — 프로필은 localStorage, 사진은 메모리에서만, 피드백은 console/log. 전부 Phase 1~2엔 과설계.
+
+### Phase 3 전용 추가 스택 (Epic 8 — 가치 검증 후에만 도입)
+
+> ⚠️ 아래는 **Phase 3(계정+결제) 전용**이다. Phase 1~2엔 도입하지 않는다. 구체적 라이브러리/제품 선택은 Phase 3 kickoff에서 확정하며, 여기서는 placeholder·옵션 수준으로 둔다.
+
+| 항목 | 방향(Phase 3) | 비고 |
+|---|---|---|
+| 인증 | **이메일 매직링크 또는 소셜 로그인(비밀번호리스)** | FR-19 AC-19.4. 정확한 라이브러리는 Phase 3에서 결정(예: Auth.js 등 후보). |
+| 영속 저장소 | **서버 DB/저장소** (사용자 식별·무료 메터링·결제 상태) | NFR-9. 제품 미확정 — Phase 3 kickoff에서 선택. localStorage 프로필을 계정 귀속으로 마이그레이션. |
+| PG(결제) | **토스페이먼츠(또는 동급)** | FR-20·NFR-11. 카드정보 자체 미보관(PG 위임). 시크릿은 서버 환경변수. |
 
 ---
 
@@ -93,19 +123,22 @@ blog-ai-writer/
    ├─ components/
    │  ├─ TypeSelector.tsx          # Story 1.2 글 유형 선택
    │  ├─ DisclaimerBanner.tsx      # Story 1.3 / 5.3 면책·비보장 안내
+   │  ├─ profile/                  # ── Phase 2 (Epic 6) 가게 프로필
+   │  │  └─ StoreProfileForm.tsx   # Story 6.1 프로필 입력·저장·수정·삭제(localStorage)
    │  ├─ forms/
    │  │  ├─ CommonFields.tsx       # Story 2.1 키워드·톤·강조
    │  │  ├─ RestaurantForm.tsx     # Story 2.2 맛집 전용
    │  │  ├─ ProductForm.tsx        # Story 2.3 제품 전용
-   │  │  ├─ ImageUploader.tsx      # Story 2.4 사진 미리보기(외부 전송 없음)
+   │  │  ├─ ImageUploader.tsx      # Story 2.4 사진 미리보기 / Story 7.1 base64 전송+프라이버시 고지(Phase 2)
    │  │  └─ GenerateButton.tsx     # Story 2.5 검증·활성화
    │  └─ result/
-   │     ├─ ResultView.tsx         # Story 3.2 결과 컨테이너
+   │     ├─ ResultView.tsx         # Story 3.2 결과 컨테이너 (Story 7.3에서 blocks 렌더 통합)
    │     ├─ TitleList.tsx          # 제목 후보 3개
    │     ├─ BodyDraft.tsx          # 본문 초안
    │     ├─ TagList.tsx            # 키워드/태그
    │     ├─ RevisionGuide.tsx      # 수정 가이드
-   │     ├─ CopyButton.tsx         # Story 3.3 복사
+   │     ├─ BlockList.tsx          # Story 7.3 사진-텍스트 인터리브 blocks 렌더(Phase 2, optional)
+   │     ├─ CopyButton.tsx         # Story 3.3 복사 (Story 7.3에서 blocks 순서·사진 마커 보존 확장)
    │     ├─ WarningBanner.tsx      # Story 5.2 과장/금지 표현 경고
    │     └─ FeedbackWidget.tsx     # FR-15 결과 피드백 3문항 (신규)
    │
@@ -118,9 +151,10 @@ blog-ai-writer/
    │  ├─ formFields.ts             # 유형별 입력 항목 스키마(폼 데이터-드리븐 렌더)
    │  ├─ bannedCategories.ts       # 금지 업종 카테고리·키워드 (Story 5.1)
    │  ├─ bannedPhrases.ts          # 과장/허위/효능/상위노출 금지어 (Story 5.2/5.3)
-   │  ├─ disclaimers.ts            # 면책·비보장 문구 (Story 1.3/5.3)
+   │  ├─ disclaimers.ts            # 면책·비보장 문구 (Story 1.3/5.3) + 사진 프라이버시 고지 "사진은 글 생성에만 사용되며 저장되지 않습니다" (FR-21, Story 7.1)
    │  ├─ structureRules.ts         # 유형별 본문 구조·길이·키워드 규칙 (FR-7 확정)
-   │  └─ outputSchema.ts           # Claude 출력 JSON 스키마 상수 (Story 4.2)
+   │  ├─ storeProfile.ts           # 프로필 localStorage 키/스키마 상수 (Epic 6, FR-16 AC-16.5 — schemaVersion 포함)
+   │  └─ outputSchema.ts           # Claude 출력 JSON 스키마 상수 (Story 4.2 / Story 7.3에서 blocks 선택 확장)
    │
    ├─ server/                      # 서버 전용 (클라이언트 import 금지)
    │  ├─ generator/
@@ -142,11 +176,19 @@ blog-ai-writer/
    ├─ lib/
    │  ├─ validateInput.ts          # 공유 입력 검증(클라/서버 양쪽 사용 가능)
    │  ├─ imageConstraints.ts       # 사진 제약 상수(5장/5MB/20MB/형식) (FR-2)
+   │  ├─ imageEncode.ts            # File → base64 변환 (Epic 7, Story 7.1) — ※ 로그에 base64 미기록(NFR-10)
+   │  ├─ storeProfile.ts           # 프로필 localStorage 읽기/쓰기/삭제 + 마이그레이션 고려(schemaVersion) (Epic 6)
    │  └─ recordFeedback.ts         # FR-15 피드백 기록(MVP: console/log, 추후 연결 지점)
    └─ constants/feedbackQuestions.ts # FR-15 3문항 정의 (신규)
+
+   # ── Phase 3 스텁 (Epic 8 — 가치 검증 후에만 생성. Phase 1~2엔 없음) ──
+   #  server/auth/        # Story 8.1 비밀번호리스 인증(매직링크/소셜) — 라이브러리 Phase 3 확정
+   #  server/metering/    # Story 8.2 무료 게이트(계정 귀속 메터링, 서버 강제)
+   #  server/payment/     # Story 8.3 결제(토스 PG 위임·웹훅·상태 검증)
+   #  (영속 저장소·세션 관리 도입 — NFR-9/11. 상세 §20)
 ```
 
-> 규칙: `src/server/**` 는 클라이언트 컴포넌트에서 절대 import하지 않는다. API Key·프롬프트·가드레일 로직이 번들로 새지 않도록 격리.
+> 규칙: `src/server/**` 는 클라이언트 컴포넌트에서 절대 import하지 않는다. API Key·프롬프트·가드레일 로직이 번들로 새지 않도록 격리. (Phase 3의 auth/metering/payment도 동일하게 server 전용.)
 
 ---
 
@@ -183,7 +225,23 @@ export interface ProductInput {
   brandOrStore?: string;   // 구매처 또는 브랜드명 (선택)
 }
 
-// 공통 입력 + 유형별 입력 (사진은 포함하지 않음 — 서버로 보내지 않는다)
+// 가게 프로필 (Epic 6 / FR-16). Phase 2는 브라우저 localStorage에 영속.
+// Phase 3(Epic 8)에서 계정 귀속으로 마이그레이션 — schemaVersion으로 버전 관리(§18).
+export interface StoreProfile {
+  storeName: string;       // 가게명
+  category: string;        // 업종
+  mood?: string;           // 분위기
+  target?: string;         // 타겟(추천 대상)
+  defaultTone?: Tone;      // 기본 톤
+}
+
+// 생성 요청에 포함되는 사진 (Epic 7, base64). 서버 미저장 — 호출에만 사용 후 폐기(NFR-10).
+export interface ImageInput {
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+  dataBase64: string;      // 원본 base64 (data URL prefix 제외)
+}
+
+// 공통 입력 + 유형별 입력
 // 공통 필수: blogType, keywords(1+), tone — PRD FR-3
 export interface DraftInput {
   blogType: BlogType;
@@ -192,7 +250,15 @@ export interface DraftInput {
   emphasis?: string;       // 강조하고 싶은 내용 (선택)
   restaurant?: RestaurantInput; // blogType === 'restaurant'일 때 (필수 항목 충족 필요)
   product?: ProductInput;       // blogType === 'product'일 때 (필수 항목 충족 필요)
+  storeProfile?: StoreProfile;  // [Phase 2 · Epic 6] 저장된 가게 프로필을 프롬프트에 결합 (optional·비파괴)
+  images?: ImageInput[];        // [Phase 2 · Epic 7] Vision 분석용 사진(base64). v3.0에서 사진 전송 정책 반전.
+                                //   서버 미저장·생성 후 폐기·로그에 base64 미기록(NFR-10). 미포함 시 텍스트만으로 생성.
 }
+
+// [Phase 2 · Epic 7 / FR-18] 사진-텍스트 인터리브 결과 블록 (네이버 포스팅 순서)
+export type DraftBlock =
+  | { type: 'photo'; index: number; caption: string } // index = 업로드 순서
+  | { type: 'text'; content: string };
 
 // 생성 결과 (★ Mock과 Claude가 동일하게 채우는 고정 계약)
 // 길이 목표(PRD FR-7): body 1,200~1,800자 / titles 3 / tags 5~10 / revisionGuide 2~4
@@ -201,6 +267,8 @@ export interface DraftResult {
   body: string;                      // 본문 초안 1,200~1,800자 (줄바꿈 보존 평문)
   tags: string[];                    // 키워드/태그 5~10개
   revisionGuide: string[];           // 수정 가이드 2~4개
+  blocks?: DraftBlock[];             // [Phase 2 · Epic 7] 사진→텍스트 인터리브(업로드 순서). optional = 비파괴 확장.
+                                     //   Phase 2(Vision)에서 채워짐. 기존 화면은 titles/body/tags/revisionGuide 그대로 사용 가능(AC-18.5).
 }
 
 // 가드레일 경고 (Soft Warning 전용 — Hard Block은 생성 전 차단이라 여기 안 옴)
@@ -238,9 +306,12 @@ export type ApiErrorCode =
   | 'UPSTREAM_FAILED'      // Claude 호출 실패
   | 'PARSE_FAILED'         // 응답 파싱 실패
   | 'TIMEOUT';             // 타임아웃
+// [Phase 3 · Epic 8] 인증·결제 도입 시 새 에러코드(예: UNAUTHENTICATED, FREE_QUOTA_EXCEEDED, PAYMENT_REQUIRED 등)가
+//   추가될 수 있다. Phase 1~2에서는 위 6종으로 충분 — 지금 선반영하지 않는다(과설계 방지, §20).
 ```
 
 > `titles`를 튜플 `[string, string, string]`로 둬서 "정확히 3개"를 타입 레벨에서 강제(AC-6.1).
+> `Warning`/`Feedback`/`GenerateResponse`/`ErrorResponse`/`ApiErrorCode`는 v2.0 그대로 유지된다. `images`/`blocks`/`storeProfile`은 모두 **optional**이라 Phase 1 코드는 변경 없이 컴파일된다(비파괴).
 
 ---
 
@@ -281,7 +352,7 @@ error   ── [다시 시도] ──▶  loading
 
 **라우트**: `POST /api/generate` (`src/app/api/generate/route.ts`)
 
-요청 payload (사진 없음):
+요청 payload (storeProfile·images는 Phase 2에서 추가 — optional):
 
 ```json
 {
@@ -289,11 +360,17 @@ error   ── [다시 시도] ──▶  loading
   "keywords": ["성수동 카페", "디저트"],
   "tone": "natural",
   "emphasis": "조용한 분위기 강조",
-  "restaurant": { "placeName": "...", "region": "성수동", "menus": "..." }
+  "restaurant": { "placeName": "...", "region": "성수동", "menus": "..." },
+  "storeProfile": { "storeName": "...", "category": "카페", "mood": "조용함", "target": "20-30대" },
+  "images": [
+    { "mediaType": "image/jpeg", "dataBase64": "<base64 — data URL prefix 제외>" }
+  ]
 }
 ```
 
-성공 응답 `200`:
+> [Phase 2 · NFR-10] `images`는 **메모리에서만** 처리한다. 디스크/DB에 저장하지 않고, 응답 후 폐기하며, **로그에 원본/base64를 남기지 않는다**. Vision 전송은 Anthropic 데이터 처리 정책 범위 내에서 이뤄지며 사용자 고지(FR-21)와 실제 동작이 일치해야 한다.
+
+성공 응답 `200` (blocks는 Phase 2에서 추가 — optional):
 
 ```json
 {
@@ -301,7 +378,13 @@ error   ── [다시 시도] ──▶  loading
     "titles": ["...", "...", "..."],
     "body": "...",
     "tags": ["#성수동카페", "..."],
-    "revisionGuide": ["개인 경험 디테일을 한 문장 추가하세요", "..."]
+    "revisionGuide": ["개인 경험 디테일을 한 문장 추가하세요", "..."],
+    "blocks": [
+      { "type": "photo", "index": 0, "caption": "입구 전경" },
+      { "type": "text",  "content": "..." },
+      { "type": "photo", "index": 1, "caption": "시그니처 디저트" },
+      { "type": "text",  "content": "..." }
+    ]
   },
   "warnings": [
     { "type": "exaggeration", "phrase": "무조건", "message": "과장 표현이 감지되었습니다. 직접 확인하세요." }
@@ -326,6 +409,8 @@ error   ── [다시 시도] ──▶  loading
 // route.ts (의사코드)
 export async function POST(req: Request) {
   const input = await req.json();
+  // input에는 storeProfile?(Epic 6) · images?(Epic 7, base64)도 함께 도착할 수 있다.
+  // images는 메모리에서만 다루고 디스크/DB 미저장·로그 미기록(NFR-10).
 
   const invalid = validateInput(input);                 // 1) 필수값
   if (invalid) return err('INVALID_INPUT', invalid, 400);
@@ -406,16 +491,22 @@ export function getGenerator(): DraftGenerator {
 - **모델 설정 위치**: `server/config.ts` 한 곳.
 
 ```typescript
-// server/config.ts  (PRD v2.1 Q10 확정값)
+// server/config.ts  (PRD v2.1 Q10 확정값 + v3.0 Vision)
 export const GENERATION_CONFIG = {
   model: process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-6', // 기본 모델 확정
+  // [Phase 2] Vision 호출용 모델을 분리하고 싶으면 별도 환경변수로:
+  visionModel: process.env.CLAUDE_VISION_MODEL ?? process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-6',
   maxTokens: 8192,        // 본문 1,200~1,800자 + 4종 출력 수용 (PRD 확정)
   temperature: 0.7,       // temperature/top_p는 하나만 사용(둘 다 동시 조정 금지)
   timeoutMs: 30_000,
   useStructuredJson: true,// structured JSON 출력 우선
   useAssistantPrefill: false, // assistant prefill 미사용 (PRD 확정)
+  // [Phase 2] 이미지 제약(전송 한도). 정확한 이미지 한도/지원 형식은 claude-api 레퍼런스로 확인.
+  maxImages: 5,
 } as const;
 ```
+
+> **[Phase 2] Vision 모델 주의**: `images`를 보낼 때는 **Vision 지원 모델**을 사용해야 한다. 정확한 모델 ID·이미지 개수/해상도/용량 한도는 `claude-api` 레퍼런스로 최종 확인한다(이 문서는 한 곳(`server/config.ts`)에서 관리하도록만 강제 — NFR-6). 이미지 토큰으로 회당 비용이 오르므로 모니터링 필요(NFR-2).
 
 > v1.0의 `maxTokens: 2048`은 본문 1,200~1,800자 + 제목3·태그·가이드를 한 번에 담기엔 부족 → **8192로 상향**(PRD v2.1 확정).
 
@@ -427,20 +518,51 @@ export const claudeGenerator: DraftGenerator = {
   async generate(input) {
     if (!process.env.ANTHROPIC_API_KEY) throw new GeneratorError('MISSING_API_KEY');
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const prompt = buildPrompt(input);               // §8
+    const prompt = buildPrompt(input);               // §8 (storeProfile·vision 결합 지점 포함)
 
-    const msg = await withTimeout(
-      client.messages.create({
-        model: GENERATION_CONFIG.model,
-        max_tokens: GENERATION_CONFIG.maxTokens,
-        temperature: GENERATION_CONFIG.temperature,
-        system: prompt.system,
-        messages: [{ role: 'user', content: prompt.user }],
-      }),
-      GENERATION_CONFIG.timeoutMs, // 초과 시 GeneratorError('TIMEOUT')
-    );
+    // [Phase 2 · Epic 7] 사진이 있으면 user 메시지 content를 배열로 구성:
+    //   image content 블록(Anthropic Vision 포맷) + 텍스트 프롬프트.
+    const hasImages = !!input.images?.length;
+    const userContent = hasImages
+      ? [
+          ...input.images!.map(img => ({
+            type: 'image' as const,
+            source: { type: 'base64' as const, media_type: img.mediaType, data: img.dataBase64 },
+          })),
+          { type: 'text' as const, text: prompt.user },
+        ]
+      : prompt.user;
 
-    return parseResponse(msg);                        // §아래
+    try {
+      const msg = await withTimeout(
+        client.messages.create({
+          model: hasImages ? GENERATION_CONFIG.visionModel : GENERATION_CONFIG.model, // Vision 지원 모델 필요
+          max_tokens: GENERATION_CONFIG.maxTokens,
+          temperature: GENERATION_CONFIG.temperature,
+          system: prompt.system,
+          messages: [{ role: 'user', content: userContent }],
+        }),
+        GENERATION_CONFIG.timeoutMs, // 초과 시 GeneratorError('TIMEOUT')
+      );
+      return parseResponse(msg);                       // §아래 (blocks 포함 파싱)
+    } catch (e) {
+      // [FR-17 AC-17.3] 사진 전송/분석 실패 시 텍스트만으로 graceful 폴백.
+      if (hasImages && isImageRelatedFailure(e)) {
+        const msg = await withTimeout(
+          client.messages.create({
+            model: GENERATION_CONFIG.model,
+            max_tokens: GENERATION_CONFIG.maxTokens,
+            temperature: GENERATION_CONFIG.temperature,
+            system: prompt.system,
+            messages: [{ role: 'user', content: prompt.user }], // 텍스트만
+          }),
+          GENERATION_CONFIG.timeoutMs,
+        );
+        return parseResponse(msg);  // 클라이언트에 한국어 폴백 안내 노출(NFR-5)
+      }
+      throw e;
+    }
+    // ※ 어떤 경로에서도 base64는 로그에 남기지 않는다(NFR-10).
   },
 };
 ```
@@ -448,6 +570,7 @@ export const claudeGenerator: DraftGenerator = {
 응답 파싱(`server/parseResponse.ts`):
 - 프롬프트가 **JSON만** 출력하도록 지시(§8 스키마). 응답 텍스트에서 JSON 블록 추출 → `JSON.parse`.
 - 필드 방어: `titles`가 3개 미만이면 패딩/절단, `tags` 빈 배열 허용, `revisionGuide` 비면 기본 1개 주입.
+- [Phase 2] `blocks`는 **optional** — 있으면 검증 후 채우고(업로드 index 범위·타입), 없으면 기존 4종만 반환(비파괴).
 - 파싱 실패 시 `GeneratorError('PARSE_FAILED')`.
 
 오류/타임아웃:
@@ -461,15 +584,19 @@ export const claudeGenerator: DraftGenerator = {
 분리 전략: **공통 골격 + 유형별 빌더 + 상수화된 규칙**.
 
 ```
-buildPrompt(input)               // 디스패처
+buildPrompt(input)               // 디스패처 + 단일 합류 지점(프로필 + Vision)
  ├─ blogType === 'restaurant' → restaurantPrompt(input)
  └─ blogType === 'product'    → productPrompt(input)
         │ 각 빌더가 조립:
         ├─ TONE_INSTRUCTIONS[tone]      // constants/tones.ts
         ├─ SAFETY_RULES                 // server/prompts/safetyRules.ts (공통)
-        ├─ OUTPUT_SCHEMA                // constants/outputSchema.ts (JSON 스키마)
+        ├─ OUTPUT_SCHEMA                // constants/outputSchema.ts (JSON 스키마, Phase 2에서 blocks 선택 확장)
+        ├─ input.storeProfile           // [Phase 2 · Epic 6] 가게 프로필 결합 (FR-16 AC-16.4)
+        ├─ input.images 안내            // [Phase 2 · Epic 7] Vision 분석 대상 사진 + 인터리브 blocks 지시 (FR-18)
         └─ 사용자 입력값 매핑
 ```
+
+> **[Phase 2] 단일 합류 지점**: 프로필(Epic 6)과 Vision 사진(Epic 7)은 `buildPrompt`의 **한 합류 지점**에서 입력에 결합된다 — Epic 6.2와 7.4가 같은 지점을 공유한다(파이프라인 두 군데 동시 수정 회피). 프롬프트는 모델에게 **업로드 순서대로 사진-텍스트 인터리브 `blocks`** 를 생성하도록 지시한다(FR-18).
 
 상수 분리:
 
@@ -483,12 +610,18 @@ export const TONE_INSTRUCTIONS: Record<Tone, string> = {
 };
 
 // constants/outputSchema.ts — 모델이 반드시 이 JSON만 출력
+// [Phase 2] 사진이 있을 때는 "blocks"(photo/text 순서형 배열)를 선택적으로 추가하도록 확장한다.
+//   blocks가 있어도 titles/body/tags/revisionGuide 4종은 그대로 유지(비파괴, AC-18.5).
 export const OUTPUT_SCHEMA = `반드시 아래 JSON 형식으로만 답하라. 코드블록·설명 금지.
 {
   "titles": ["제목1", "제목2", "제목3"],
   "body": "본문 초안(줄바꿈 \\n 포함)",
   "tags": ["#태그1", "#태그2"],
   "revisionGuide": ["수정 제안1", "수정 제안2"]
+  // [Phase 2 · 사진 있을 때만] "blocks": [
+  //   { "type": "photo", "index": 0, "caption": "..." },  // index = 업로드 순서
+  //   { "type": "text",  "content": "..." }
+  // ]
 }`;
 ```
 
@@ -499,8 +632,11 @@ export const SAFETY_RULES = `
 - 검색 상위노출을 보장하는 어떤 표현도 쓰지 마라.
 - 과장("최고", "무조건", "강추"), 허위 후기, 근거 없는 효능·효과 단정을 쓰지 마라.
 - 실제 방문/사용을 단정하지 말고 입력된 정보 범위 안에서만 서술하라.
+- [Vision] 사진을 분석해 본문에 반영하되, Vision 분석 결과에 근거하고 확신할 수 없는 디테일(정확한 색/수량/상호명 등)은 단정하지 말 것(환각 억제 — AC-2.2, 리스크 #6).
 - 의료·법률·금융·투자·건강기능식품 관련 효능/수익/치료 주장을 하지 마라.
 `;
+// v2.1의 "사진 내용 단정 금지(비전 미사용)" 규칙은 Vision 도입으로 철회 →
+// 위 [Vision] 라인(분석 근거·확신 없는 디테일 단정 금지)으로 대체.
 ```
 
 유형별 빌더 차이 (PRD FR-7 구조 규칙 확정 — `constants/structureRules.ts`로 분리):
@@ -527,12 +663,16 @@ export const KEYWORD_RULES = '핵심 키워드는 제목에 1회, 본문에 자�
 
 ---
 
-## 9. Image Upload Handling (Story 2.4 / PRD FR-2 확정)
+## 9. Image Upload & Vision Handling (Story 2.4 + Epic 7 / PRD FR-2·17·21 — v3.0 재작성)
 
-- 사진은 **클라이언트 메모리에만** 존재. `URL.createObjectURL(file)`로 썸네일 렌더, 언마운트 시 `revokeObjectURL`.
-- 상태: `File[]` 배열을 컴포넌트 state로 관리 → 추가/삭제/순서변경은 배열 조작.
-- **`/api/generate` payload에 사진을 포함하지 않는다.** 외부(Claude 포함) 미전송 (NFR-3, Q2 비전 미사용 확정).
-- **제약(확정, `lib/imageConstraints.ts`로 분리)**:
+> **v3.0 변경**: 사진은 더 이상 미리보기 전용이 아니다. **base64로 인코딩되어 `/api/generate`로 전송, Claude Vision으로 분석되어 본문에 반영된다(Epic 7).** v2.1의 "사진 외부 미전송 / 서버는 사진 존재를 모름(비전 미사용)" 서술은 모두 철회·대체됐다.
+
+- **미리보기(유지)**: 사진은 클라이언트 메모리에 존재. `URL.createObjectURL(file)`로 썸네일 렌더, 언마운트 시 `revokeObjectURL`. 상태는 `File[]` 배열 — 추가/삭제/순서변경은 배열 조작.
+- **[Phase 2] 전송(신규, Story 7.1)**: 생성 시점에 각 파일을 base64로 인코딩(`lib/imageEncode.ts`)해 `DraftInput.images`(image content 블록)로 `/api/generate`에 포함한다(AC-17.1, 과거 AC-2.4 반전).
+- **[Phase 2] 미저장 정책(NFR-10)**: 자체 서버에 영속 저장하지 않고 **생성 호출에만 사용 후 폐기**한다. 디스크/DB 미저장, **로그에 base64 미기록**. 실제 동작이 고지(FR-21)와 일치해야 함(AC-21.3).
+- **[Phase 2] UI 고지(FR-21, Story 7.1)**: 업로드 UI에 **"사진은 글 생성에만 사용되며 저장되지 않습니다"** 문구 노출. 문구는 `constants/disclaimers.ts` 상수로 분리(AC-21.2).
+- **[Phase 2] 순서(AC-2.5)**: **업로드 순서가 결과 `blocks`(사진-텍스트 인터리브)의 순서 기준**이 된다(FR-18). `ImageInput`에는 별도 index 필드가 없고 배열 순서가 곧 `blocks[].photo.index`와 매핑된다.
+- **제약(유지, `lib/imageConstraints.ts`로 분리)**:
 
 ```typescript
 // lib/imageConstraints.ts
@@ -546,15 +686,16 @@ export const IMAGE_CONSTRAINTS = {
 ```
 
 - 초과 시(5장 초과 / 장당 5MB 초과 / 합계 20MB 초과 / 형식 불일치) 업로드 거부 + 한국어 안내(AC-2.3).
-- 본문은 사진 내용을 단정하지 않음 — 비전 미사용 정책이 프롬프트(SAFETY_RULES)에 반영(AC-2.2).
-
-> MVP에서 사진은 "사용자가 어디에 무엇을 넣을지 가늠하는 보조 도구"일 뿐. 서버는 사진 존재를 모른다(AI 비전 분석 미사용).
+- **환각 억제(AC-2.2)**: 본문은 Vision 분석 결과에 근거하되, 확신할 수 없는 디테일(정확한 색/수량/상호)은 단정하지 않는다 — SAFETY_RULES(§8)에 반영.
+- **graceful 폴백(AC-17.3)**: 사진 전송/분석 실패 시 텍스트만으로 진행 + 한국어 안내(§7 claudeGenerator).
 
 ---
 
 ## 10. Guardrails / Safety Architecture (Epic 5 / PRD v2.1 FR-12·13 확정)
 
 **2단계 방어 — Hard Block(생성 전 차단) / Soft Warning(생성 후 경고).** PRD v2.1에서 두 단계의 대상이 명확히 분리됐다.
+
+> **[v3.0 구현 순서 근거]** Vision(Epic 7) 도입으로 본문이 길고 풍부해지면 과장·규제 표현의 노출 면적이 커진다. 따라서 가드레일(Epic 5)을 **Vision(Epic 7) 도입 전에 먼저 완료**한다(§13·§15). 아래 Hard/Soft 테이블은 v3.0에서도 그대로 유효하다.
 
 ### (A) 생성 전 차단(Hard Block) — `preGenerationGuard()` (Story 5.1)
 - **입력**(키워드·장소명·제품명·카테고리·강조)에서 ① 규제 업종 카테고리 키워드 ② 법적 리스크가 큰 표현을 매칭.
@@ -641,7 +782,13 @@ export const SOFT_WARNING_PHRASES = {
 ```bash
 ANTHROPIC_API_KEY=sk-ant-...      # 서버 전용. NEXT_PUBLIC_ 금지.
 CLAUDE_MODEL=claude-sonnet-4-6    # 선택(미설정 시 config 기본값)
+CLAUDE_VISION_MODEL=              # [Phase 2 · 선택] Vision 모델을 분리할 때만. 미설정 시 CLAUDE_MODEL 사용.
 GENERATION_MODE=mock              # mock | claude  (Epic 3=mock, Epic 4=claude)
+
+# ── Phase 3 전용 (Epic 8 — 가치 검증 후. 전부 서버 전용, NEXT_PUBLIC_ 금지) ──
+# TOSS_SECRET_KEY=                # [Phase 3] PG(토스페이먼츠 등) 시크릿 — 서버에서만 (NFR-11)
+# SESSION_SECRET=                 # [Phase 3] 세션/토큰 서명용 시크릿 (인증)
+# (DB 접속 정보 등 영속 저장소 설정도 Phase 3에서 추가 — NFR-9)
 ```
 
 `.env.example` (커밋, 값 없음):
@@ -649,7 +796,11 @@ GENERATION_MODE=mock              # mock | claude  (Epic 3=mock, Epic 4=claude)
 ```bash
 ANTHROPIC_API_KEY=
 CLAUDE_MODEL=
+CLAUDE_VISION_MODEL=
 GENERATION_MODE=mock
+# Phase 3 (Epic 8) placeholder — 도입 시점에 활성화:
+# TOSS_SECRET_KEY=
+# SESSION_SECRET=
 ```
 
 핵심 안전 규칙:
@@ -701,12 +852,29 @@ GENERATION_MODE=mock
 16. `server/parseResponse.ts`(structured JSON) → `route.ts`가 `GENERATION_MODE`로 claude 사용 *(Story 4.3)*
 17. `withTimeout` 유틸 + `mapGeneratorError` → 에러 처리 완성 *(Story 4.4)*
 
-**Epic 5 — 가드레일**
+**Epic 5 — 가드레일** *(Phase 1 — Vision 도입 전 먼저 완료)*
 18. `constants/bannedCategories.ts` + `HARD_BLOCK_PHRASES` → `server/guardrails/preGenerationGuard.ts` → `route.ts` 2단계에 삽입 *(Story 5.1)*
 19. `SOFT_WARNING_PHRASES` → `server/guardrails/postGenerationScan.ts` + `components/result/WarningBanner.tsx` *(Story 5.2)*
 20. `disclaimers.ts` 결과 화면 강조(상위노출 비보장 확정) *(Story 5.3)*
 
 > 9번에서 `DraftResult`를 고정하는 순간 결과 화면·복사·실제 API가 모두 같은 계약 위에서 움직인다. 이 한 가지가 Mock→Claude 전환을 무통증으로 만든다.
+
+**Epic 6 — 가게 프로필 (Phase 2 · Epic 5와 병행 가능)**
+21. `types/index.ts`(StoreProfile), `constants/storeProfile.ts`(키/스키마·schemaVersion), `lib/storeProfile.ts`(읽기/쓰기/삭제) → `components/profile/StoreProfileForm.tsx` *(Story 6.1)*
+22. `app/page.tsx`에서 프로필 자동 로드·프리필 + `server/prompts/buildPrompt.ts`에 프로필 결합 지점 추가 *(Story 6.2)*
+
+**Epic 7 — Vision & 인터리브 결과 (Phase 2 · Epic 5 완료 후 시작)**
+23. `lib/imageEncode.ts`(File→base64) + `components/forms/ImageUploader.tsx` 전송 활성화 + `constants/disclaimers.ts` 사진 고지(FR-21) *(Story 7.1)*
+24. `types/index.ts`(ImageInput, DraftInput.images) + `server/generator/claudeGenerator.ts` image content 블록·Vision 호출·graceful 폴백 + `server/config.ts` visionModel/이미지 제약 + `buildPrompt.ts` Vision 결합·환각 억제 *(Story 7.2)*
+25. `types/index.ts`(DraftBlock, DraftResult.blocks) + `constants/outputSchema.ts` blocks 확장 + `server/parseResponse.ts` blocks 파싱 + `components/result/BlockList.tsx`·`ResultView.tsx` 렌더 + `CopyButton.tsx` 순서·사진 마커 보존 *(Story 7.3)*
+26. `buildPrompt.ts` 프로필(6.2)+Vision(7.2) 합류 통합 → 프로필+사진만으로 첫 글 자동 생성(무료 데모) *(Story 7.4 = Phase 2 가치 검증 게이트)*
+
+**Epic 8 — 계정 & 결제 (Phase 3 · 가치 검증 통과 후에만 착수)**
+27. `server/auth/*` 비밀번호리스 인증(매직링크/소셜) + 영속 저장소 도입 + localStorage 프로필 계정 귀속 마이그레이션 *(Story 8.1)*
+28. `server/metering/*` 무료 첫 글 게이트(계정 귀속 메터링·서버 강제) + `route.ts`에 게이트 삽입 *(Story 8.2)*
+29. `server/payment/*` 토스 PG 위임·결제 상태 서버 검증·웹훅 + `TOSS_SECRET_KEY` 등 환경변수 *(Story 8.3)*
+
+> 21~26은 모두 **optional 비파괴 확장** 위에서 움직인다(`storeProfile`/`images`/`blocks`). Phase 1 코드는 변경 없이 컴파일된다. 27~29(Phase 3)는 §20 참조 — 가장 무거운 인프라라 7.4 가치 검증 통과 후에만.
 
 ---
 
@@ -733,21 +901,70 @@ export function recordFeedback(fb: Feedback): void {
 
 ---
 
-## 17. PRD v2.1 정합성 & Epic/Story 불일치 (IR 점검 입력)
+## 17. 정합성 (PRD v3.0 ↔ Epic v3.0 ↔ Architecture v3.0)
 
-> 본 아키텍처는 **PRD v2.1**에 정렬됐다. 그러나 **Epic/Story 문서(v1.0, PRD v2.0 기반)** 는 아직 갱신되지 않아 아래 불일치가 남아 있다. IR(`bmad-check-implementation-readiness`) 점검 시 우선 처리 대상.
+> **v3.0 정렬 완료**: v2.1 시점의 "Epic 문서 v1.0 미갱신" 불일치는 **Epic/Story 문서가 v3.0으로 갱신되며 해소됐다**(D-1~D-8 반영). 본 아키텍처(v3.0)·PRD(v3.0)·Epic(v3.0)이 서로 정렬돼 있다.
 
-| # | 위치 | 불일치 내용 | 조치 |
-|---|---|---|---|
-| **D-1** | Epic 문서 헤더 | "PRD v2.0 기반" + "Q1/Q2/Q5/Q9 가정" 각주가 남음 | v2.1 확정 반영, 각주 제거 |
-| **D-2** | Story 2.2 / 2.3 | "필수/선택 구분은 우선 모두 선택 처리(Q7 미확정)"로 적힘 | **필수 확정** 반영: 맛집=장소·지역·메뉴 / 제품=제품명·카테고리·장점 + AC에 필수 검증 추가 |
-| **D-3** | Story 2.4 | 허용 형식 "jpg/png/webp(가정)", 장수·용량 제한 없음 | **확정값**: jpg·jpeg·png·webp, 5장 / 5MB / 20MB AC에 명시 |
-| **D-4** | Story 5.2 | `완치`를 **생성 후 경고**로 분류 | PRD v2.1은 `치료/완치/수익보장/대출승인/법률승소`를 **Hard Block(생성 전 차단)** 으로 확정 → Story 5.1로 이동, 5.2는 Soft Warning만 |
-| **D-5** | Story 4.1 | "기본 Sonnet 가정(A-1)" | **확정**: `claude-sonnet-4-6`, max_tokens 8192, structured JSON, prefill 미사용 |
-| **D-6** | Story 4.2 / 3.2 | 본문 길이·태그 수·가이드 수 목표 없음 | **확정**: 본문 1,200~1,800자 / 태그 5~10 / 가이드 2~4 / 키워드 제목1·본문2~5회 AC 반영 |
-| **D-7** | Epic 전반 | **FR-15 피드백 Story 없음** | 신규 Story 추가 필요(권장: Epic 3에 "Story 3.5 결과 피드백" 또는 Epic 5에 배치). 본 아키텍처 §16 기준 |
-| **D-8** | Epic 공통 전제 | "출력 4종 + 복사"까지만 명시, 피드백 누락 | 공통 전제에 FR-15 추가 |
+| 항목 | 상태 |
+|---|---|
+| PRD v3.0 ↔ Epic v3.0 ↔ Architecture v3.0 | ✅ 정렬 완료 (Vision/blocks/프로필/Phase 구분 일치) |
+| v2.1 잔여 불일치 (D-1~D-8) | ✅ Epic v3.0 갱신으로 해소 (필수값 확정·사진 제약·Hard/Soft 분리·모델·길이 목표·FR-15 Story 3.5) |
 
-**즉시성 평가**: D-2·D-3·D-4·D-7은 구현 동작에 직접 영향(필수 검증·차단 분류·신규 화면) → **착수 전 Epic 갱신 권장**. D-1·D-5·D-6은 문서 정합성 수준(아키텍처에 이미 확정값 반영됨).
+**남은 follow-up (PM 확정 필요):**
+- **brief.md 동기화**: 상위 브리프가 아직 v3.0 방향(프로필+Vision+결제)으로 갱신되지 않음 → `bmad-product-brief` update 권장.
+- **Phase 3 세부 확정 시점 재검토**: PG/인증 라이브러리·영속 저장소 제품 선택은 **Phase 3 kickoff**(7.4 가치 검증 통과 후)에 확정 → 그때 §1 Phase 3 스택·§20을 placeholder에서 확정값으로 갱신·재검토.
+- **IR 점검**: `bmad-check-implementation-readiness`로 PRD·Epic·Architecture 3자 정합성 최종 점검 권장.
 
-> 권장 처리 순서: ① John이 Epic/Story를 v2.1로 갱신(특히 D-2/D-4/D-7) → ② IR로 PRD·Epic·Architecture 3자 정합성 최종 점검 → ③ Story 1.1부터 구현 착수.
+---
+
+## 18. Store Profile Architecture (Epic 6 / FR-16 · Phase 2)
+
+가게명·업종·분위기·타겟·기본 톤을 **최초 1회** 입력하면 저장되어 이후 생성 시 자동 적용된다. **무로그인·기기 단위.**
+
+- **저장소(Phase 2)**: 브라우저 **localStorage**. 계정/DB 없음. (Phase 3에서 계정 귀속 마이그레이션.)
+- **키/스키마 상수(`constants/storeProfile.ts`)**: 키 이름과 스키마를 상수로 분리(NFR-6, AC-16.5). **`schemaVersion`을 포함**해 Phase 3 마이그레이션을 대비한다.
+
+```typescript
+// constants/storeProfile.ts
+export const STORE_PROFILE_KEY = 'blogAiWriter.storeProfile.v1';
+export const STORE_PROFILE_SCHEMA_VERSION = 1;
+// 저장 형태: { schemaVersion: number, profile: StoreProfile }
+```
+
+- **읽기/쓰기/삭제(`lib/storeProfile.ts`)**: localStorage 접근을 한 곳에 격리. `schemaVersion` 불일치 시 마이그레이션 훅을 둘 자리.
+- **자동 로드·프리필(Story 6.2)**: 재방문 시 `app/page.tsx`가 프로필을 로드해 입력 단계를 프리필/생략. 프로필이 없으면 등록 화면(`StoreProfileForm`)으로 유도.
+- **프롬프트 결합(AC-16.4)**: `buildPrompt`의 단일 합류 지점에서 `input.storeProfile`을 결합한다(§8). Vision 결합(Epic 7)과 같은 지점을 공유.
+- **Phase 3 마이그레이션 고려**: 계정 도입(Epic 8) 시 localStorage 프로필을 계정 귀속으로 옮긴다. `schemaVersion` + `lib/storeProfile.ts`의 격리가 마이그레이션을 단순화한다.
+
+---
+
+## 19. Vision Architecture (Epic 7 / FR-17·18·21 · Phase 2)
+
+업로드 사진을 Claude Vision으로 분석해 본문에 반영하고, 결과를 "사진→텍스트" 인터리브 `blocks`로 제공한다. **v3.0에서 "사진 외부 미전송"(v2.1 NFR-3) 철회.**
+
+- **base64 인코딩(`lib/imageEncode.ts`, Story 7.1)**: 생성 시점에 `File` → base64. `DraftInput.images: ImageInput[]`로 전송. (data URL prefix 제외 — §3.)
+- **image content 블록(Story 7.2, §7)**: `claudeGenerator`가 user 메시지 content를 배열로 구성 — Anthropic Vision 포맷 `{ type: 'image', source: { type: 'base64', media_type, data } }` + 텍스트 프롬프트. **Vision 지원 모델** 사용(`server/config.ts`의 `visionModel`). 정확한 모델 ID·이미지 한도는 `claude-api` 레퍼런스로 확인.
+- **미저장 정책(NFR-10)**: 사진은 **메모리에서만** 처리. 디스크/DB 미저장, 응답 후 폐기, **로그에 원본/base64 미기록**. UI 고지(FR-21)와 실제 동작 일치(AC-21.3).
+- **프라이버시 고지(FR-21)**: 업로드 UI에 "사진은 글 생성에만 사용되며 저장되지 않습니다" — `constants/disclaimers.ts` 상수.
+- **인터리브 blocks(FR-18, Story 7.3)**:
+  - 생성: 프롬프트가 **업로드 순서대로** `blocks`(photo: index+caption / text: content)를 생성하도록 지시. OUTPUT_SCHEMA에 선택 확장(§8).
+  - 파싱: `parseResponse`가 `blocks`(optional) 검증·채움 — index 범위·타입 방어(§7).
+  - 렌더: `components/result/BlockList.tsx`가 사진-텍스트 교차로 렌더, `ResultView`에 통합(AC-18.3).
+  - 복사: `CopyButton` 확장 — 네이버 붙여넣기 순서(사진 위치 마커 포함) 보존(AC-18.4).
+  - 비파괴: `titles/body/tags/revisionGuide` 계약 유지 — 기존 화면 무변경 가능(AC-18.5).
+- **graceful 폴백(AC-17.3)**: 사진 전송/분석 실패 시 텍스트만으로 진행 + 한국어 안내(§7).
+- **환각 억제(AC-2.2)**: Vision 분석에 근거하되 확신 없는 디테일(색/수량/상호)은 단정 금지 — SAFETY_RULES(§8).
+- **비용(NFR-2)**: 이미지 토큰으로 회당 비용 상승(특히 5장) → 모니터링. 무료는 첫 글 1회로 제한(FR-19, Phase 3).
+
+---
+
+## 20. Account & Payment Architecture (Epic 8 / FR-19·20 · Phase 3)
+
+> ⚠️ **Phase 3 전용 — 가치 검증(Story 7.4) 통과 후에만 착수.** v3.0에서 새로 들어오는 가장 무거운 인프라(NFR-9/11). **정확한 PG·인증 라이브러리·DB 제품 선택은 Phase 3 kickoff에서 확정**한다. 아래는 방향·옵션 수준의 고수준 설계다.
+
+- **비밀번호리스 인증(Story 8.1 / AC-19.4)**: 이메일 매직링크 또는 소셜 로그인. 사용자 식별자를 서버 저장소에 보관. 세션/토큰 관리. localStorage 프로필을 **계정 귀속으로 마이그레이션**(§18). 라이브러리는 placeholder(예: Auth.js 등 후보) — 미확정.
+- **무료 게이트 = 계정 귀속 메터링(Story 8.2 / AC-19.1~3)**: 무료 1회는 **계정 귀속 메터링으로 서버에서 강제**한다 — 클라이언트 우회 불가. **익명 localStorage 게이트는 시크릿창·기기변경으로 우회되므로 미채택.** 무료 소진 후 결제 유도 화면. 게이트는 `route.ts`(서버)에서 검사.
+- **결제 = PG 위임(Story 8.3 / FR-20·NFR-11)**: **토스페이먼츠(또는 동급)** 에 위임. **카드·민감 결제정보는 자체 서버에 저장하지 않는다**(PG 위임, AC-20.3). 결제/구독 상태는 **서버에서 검증**하고, **웹훅으로 상태 동기화** 권장. PG 시크릿(`TOSS_SECRET_KEY` 등)은 **서버 환경변수**로만 관리(NEXT_PUBLIC_ 금지). 결제 실패/취소/환불 경로 한국어 처리(AC-20.4).
+- **영속 저장소 도입(NFR-9)**: Phase 3부터 사용자 식별·무료 메터링·결제 상태를 위한 서버 저장소가 필요하다. 제품 미확정 — Phase 3에서 선택.
+- **에러 코드 확장(§3)**: 인증·결제 도입 시 `ApiErrorCode`에 새 코드(예: 인증 필요·무료 소진·결제 필요)가 추가될 수 있다. 지금 선반영하지 않는다(과설계 방지).
+- **단계 분리 근거(§13)**: Phase 2(프로필+Vision, 무로그인)로 **가치**를 먼저 검증 → Phase 3(계정+결제)로 **수익**을 검증. 가치 미검증 시 Epic 8 인프라를 짓지 않는다 — 가장 비싼 결정을 가장 늦게.

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:proxy": "cross-env NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -15,15 +16,19 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
     "next": "14.2.5",
+    "openai": "^4.104.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/node": "20.14.10",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
+    "cross-env": "^10.1.0",
     "eslint": "8.57.0",
     "eslint-config-next": "14.2.5",
+    "playwright": "^1.61.1",
     "typescript": "5.5.3"
   }
 }

@@ -41,7 +41,7 @@ export default function FeedbackWidget({ usedVision = false }: FeedbackWidgetPro
 
   return (
     <section className={styles.widget} aria-label="결과 피드백">
-      <h2 className={styles.heading}>이 초안, 쓸 만한가요?</h2>
+      <h2 className={styles.heading}>이 글, 마음에 드세요?</h2>
 
       {submitted ? (
         <p className={styles.thanks} aria-live="polite">

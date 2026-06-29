@@ -7,10 +7,11 @@ import type { BlogType } from "@/types";
 import { BLOG_TYPES } from "@/constants/blogTypes";
 import styles from "./TypeSelector.module.css";
 
-// 유형별 아이콘(맛집=컵, 제품=상자) + 보조 배지.
-const TYPE_META: Record<BlogType, { icon: ReactNode; badge: string }> = {
+// 유형별 아이콘(맛집=컵, 제품=상자) + 보조 배지 + 행동 유도 문구(CTA).
+const TYPE_META: Record<BlogType, { icon: ReactNode; badge: string; cta: string }> = {
   restaurant: {
     badge: "방문 후기",
+    cta: "우리 가게 후기 글 만들기",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
@@ -23,6 +24,7 @@ const TYPE_META: Record<BlogType, { icon: ReactNode; badge: string }> = {
   },
   product: {
     badge: "제품 소개",
+    cta: "제품 홍보 글 만들기",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         <path d="m7.5 4.27 9 5.15" />
@@ -65,7 +67,7 @@ export default function TypeSelector({ onSelect, selected }: TypeSelectorProps) 
               )}
             </span>
             <span className={styles.cta}>
-              시작하기
+              {meta.cta}
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />

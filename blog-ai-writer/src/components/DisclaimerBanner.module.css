@@ -1,16 +1,14 @@
-/* DisclaimerBanner — 전 화면 상단 면책 띠(앰버, 참고 디자인). */
+/* DisclaimerBanner — 화면 하단 면책 안내(작게·회색, 시선 방해 최소화). */
 .banner {
   margin: 0;
   display: flex;
   justify-content: center;
-  padding: 9px 20px;
-  background: var(--amber-bg);
-  border-bottom: 1px solid var(--amber-line);
-  color: var(--amber-text);
+  padding: 28px 24px 40px;
+  color: var(--text-3);
   text-align: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
   word-break: keep-all;
   overflow-wrap: break-word;
 }

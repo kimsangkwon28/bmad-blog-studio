@@ -4,9 +4,9 @@ import AppHeader from "@/components/AppHeader";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
 
 export const metadata: Metadata = {
-  title: "네이버 블로그 AI 글쓰기 도구",
+  title: "네이버 블로그, 5분이면 완성 — 사장님 블로그 글쓰기",
   description:
-    "맛집/카페 리뷰와 제품 리뷰/홍보 글 초안을 만들어 주는 AI 글쓰기 도구 (MVP)",
+    "사진과 가게 정보만 입력하면, 전문가가 쓴 것 같은 네이버 블로그 글이 완성됩니다. 맛집·카페 후기부터 제품 홍보까지.",
 };
 
 export default function RootLayout({
@@ -26,8 +26,9 @@ export default function RootLayout({
       </head>
       <body>
         <AppHeader />
-        <DisclaimerBanner />
         {children}
+        {/* 면책·비보장 안내는 화면 하단에 작게·회색으로 고정 노출(시선 방해 최소화). */}
+        <DisclaimerBanner />
       </body>
     </html>
   );

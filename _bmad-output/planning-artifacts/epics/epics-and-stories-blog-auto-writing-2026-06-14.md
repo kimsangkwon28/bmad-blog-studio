@@ -1,11 +1,11 @@
 ---
 title: "Epics & User Stories: 네이버 블로그 AI 글쓰기 도구 (MVP)"
 status: draft
-version: 2.1
+version: 3.0
 created: 2026-06-14
-updated: 2026-06-14
+updated: 2026-06-22
 author: John (PM)
-source_prd: ../prd/PRD-blog-auto-writing-2026-06-14.md  # PRD v2.1 기준
+source_prd: ../prd/PRD-blog-auto-writing-2026-06-14.md  # PRD v3.0 기준
 source_architecture: ../architecture/architecture-blog-auto-writing-2026-06-14.md  # Architecture v2.0
 intended_consumer: Codex (구현 에이전트)
 ---
@@ -15,13 +15,16 @@ intended_consumer: Codex (구현 에이전트)
 > 본 문서는 **PRD v2.1**을 **하루 단위로 구현 가능한 작은 Story**로 분해한 백로그다.
 > Codex/개발 에이전트가 Story를 하나씩 골라 구현할 수 있도록 설계했다.
 >
-> **변경 이력 (v1.0 → v2.1)**: PRD v2.1 확정값 반영 — 유형별 필수값(D-2), 사진 제약(D-3), Hard/Soft 가드레일 분리(D-4), 모델 파라미터(D-5), 결과 길이 목표(D-6), **신규 Story 3.5 피드백(D-7)**.
+> **변경 이력 (v2.1 → v3.0, 제품 피벗)**: PRD v3.0 반영 — **Epic 6(가게 프로필·localStorage)·Epic 7(Vision 분석 + 사진-텍스트 인터리브 결과)·Epic 8(계정+결제)** 신규. 사진 비전 **미사용 정책 철회**(Q2·D-7), NFR-3 재작성. 로그인·결제는 Phase 3로 승격.
 >
-> **공통 전제 (모든 Story 적용)**
-> - 형태: **로컬 웹앱 우선** (호스팅·로그인·회원가입·결제는 MVP 제외, Post-MVP)
-> - 제외: 회원가입·로그인, 결제, 자동 네이버 업로드, 검색 순위 추적, 대량 생성
+> **Phase 구분 (v3.0)**: Phase 1 = Epic 1~5(기존 MVP, 무로그인) · Phase 2 = Epic 6~7(프로필+Vision, 무로그인 = 가치 검증) · Phase 3 = Epic 8(계정+결제 = 수익 검증).
+>
+> **공통 전제**
+> - 형태: **로컬 웹앱 우선** (호스팅 베타는 Post-MVP)
+> - **인증/결제**: Phase 1~2는 **무로그인**. 계정·식별·결제는 **Phase 3(Epic 8)**에서 도입(이메일 매직링크/소셜 + 토스 PG).
+> - 제외(여전히): 자동 네이버 업로드, 검색 순위 추적, 대량 생성
 > - 제외 업종: 병원/치과·법률·금융·투자·건강기능식품 — **생성 전 차단(Hard Block)**
-> - 사진: **AI 비전 미사용**. 업로드/썸네일/삭제/순서변경 전용, Claude 미전송. 최대 5장·장당 5MB·전체 20MB·jpg/jpeg/png/webp
+> - 사진 [v3.0 변경]: **Claude Vision 사용**(base64 전송, 본문 반영, **자체 서버 미저장 후 폐기**). 고지 문구 "사진은 글 생성에만 사용되며 저장되지 않습니다". 제약 유지: 최대 5장·장당 5MB·전체 20MB·jpg/jpeg/png/webp
 > - 모델: 기본 `claude-sonnet-4-6`, max_tokens 8192, structured JSON, prefill 미사용. 키 `ANTHROPIC_API_KEY`(서버 전용)
 > - 금지 표현: "상위노출 보장" 등은 UI·결과 어디에도 미사용. 과장 표현은 **생성 후 경고(Soft Warning)**
 > - 출력: **제목 후보 3개 + 본문 초안(1,200~1,800자) + 키워드/태그(5~10) + 수정 가이드(2~4) + 복사 버튼 + 결과 피드백(FR-15)**
@@ -37,6 +40,9 @@ intended_consumer: Codex (구현 에이전트)
 | **Epic 3** | Mock 결과 생성 & 출력 | AI 없이 Mock으로 결과/복사 UX 검증 | Epic 2 |
 | **Epic 4** | 실제 Claude API 연결 | Mock을 실제 생성으로 교체 | Epic 3 |
 | **Epic 5** | 안전장치 & 가드레일 | 규제 차단·과장 회피·면책 | Epic 4 (일부 Epic 2 병행 가능) |
+| **Epic 6** | 가게 프로필 등록 & 저장 *(신규 v3.0)* | 프로필 최초 1회 입력 → localStorage 자동 로드 | Epic 2 (Epic 5와 병행 가능) |
+| **Epic 7** | 사진 Vision 분석 & 인터리브 결과 *(신규 v3.0)* | 사진 base64 Vision 분석 + 사진-텍스트 순서형 결과 | Epic 4·5·6 |
+| **Epic 8** | 계정 & 결제 *(신규 v3.0)* | 무료 게이트·식별·메터링·PG 결제 | Epic 7 (가치 검증 후) |
 
 ---
 
@@ -277,6 +283,118 @@ Epic 3에서 만든 Mock을 실제 Claude 생성으로 교체한다. 결과 타�
 
 ---
 
+# Epic 6 — 가게 프로필 등록 & 저장 *(신규 v3.0 · Phase 2)*
+
+가게명·업종·분위기·타겟·기본 톤을 **최초 1회** 입력하면 localStorage에 저장되어 이후 재입력이 사라진다. 무로그인. Epic 5와 코드 충돌이 거의 없어 **병행 가능**.
+
+### Story 6.1 — 가게 프로필 입력·저장 (localStorage)
+- **User Story**: 자주 글을 쓰는 가게 운영자로서, 가게 정보를 매번 다시 쓰고 싶지 않다. 한 번 등록해두고 재사용하기 위해서다.
+- **Acceptance Criteria** (PRD FR-16)
+  - 가게명·업종·분위기·타겟·기본 톤을 입력·저장할 수 있다(AC-16.1).
+  - 저장은 **localStorage**(무로그인·기기 단위)로 처리된다.
+  - 프로필을 수정·삭제할 수 있다(AC-16.3).
+- **Implementation Notes**: localStorage 키/스키마는 `constants/storeProfile.ts`(가칭) 상수로 분리(NFR-6, AC-16.5). 스키마는 Epic 8 계정 귀속 마이그레이션을 고려한 형태(예: `{ schemaVersion, profile }`).
+- **Out of Scope**: 계정 귀속 저장(Epic 8), 서버 DB.
+- **Priority**: Must
+
+### Story 6.2 — 프로필 자동 로드 & 프리필
+- **User Story**: 재방문 사용자로서, 저장한 프로필이 자동으로 채워져 바로 글 생성으로 넘어가고 싶다. 시간을 아끼기 위해서다.
+- **Acceptance Criteria** (PRD FR-16 AC-16.2/16.4)
+  - 재방문 시 프로필이 자동 로드되어 입력 단계가 프리필/생략된다.
+  - 프로필 값이 생성 프롬프트(buildPrompt)에 결합된다(AC-16.4).
+  - 프로필이 없으면 등록 화면으로 유도한다.
+- **Implementation Notes**: `buildPrompt.ts`에 프로필 결합 지점 추가(FR-7과 합류). Epic 7 Vision 결합과 같은 합류 지점을 공유.
+- **Out of Scope**: Vision 결합(Epic 7).
+- **Priority**: Must
+
+---
+
+# Epic 7 — 사진 Vision 분석 & 인터리브 결과 *(신규 v3.0 · Phase 2)*
+
+업로드 사진을 base64로 Claude Vision에 전송해 본문에 반영하고, 결과를 "사진1→텍스트→사진2→텍스트" 순서형 blocks로 제공한다. **NFR-3(사진 미전송) 철회 반영.** Epic 5 완료 후 시작 권장(생성 파이프라인 동시 수정 회피).
+
+### Story 7.1 — 사진 전송 활성화 + 프라이버시 고지
+- **User Story**: 사용자로서, 올린 사진이 글에 실제로 반영되길 원하고, 그 사진이 어떻게 쓰이는지 알고 싶다. 신뢰하고 쓰기 위해서다.
+- **Acceptance Criteria** (PRD FR-2 변경·FR-21·NFR-3/10)
+  - 사진이 생성 요청 payload에 image content 블록(base64)으로 포함된다(AC-17.1, 과거 AC-2.4 반전).
+  - 업로드 UI에 **"사진은 글 생성에만 사용되며 저장되지 않습니다"** 고지가 노출된다(FR-21).
+  - 사진은 자체 서버에 저장하지 않고 생성 호출에만 사용 후 폐기한다(NFR-10).
+- **Implementation Notes**: `ImageUploader.tsx` 고지 문구는 `disclaimers.ts` 상수. File → base64 변환은 전송 시점에. 로그에 base64 미기록(NFR-10).
+- **Out of Scope**: Vision 결과의 본문 결합 로직(7.2), 인터리브 구조(7.3).
+- **Priority**: Must
+
+### Story 7.2 — Claude Vision 호출 + 본문 반영
+- **User Story**: 사용자로서, 사진 속 음식·공간·분위기가 글에 녹아들길 원한다. 더 구체적이고 진짜 같은 초안을 위해서다.
+- **Acceptance Criteria** (PRD FR-17)
+  - `claudeGenerator.ts`가 image content 블록 + 텍스트를 함께 Vision 모델에 전송한다(AC-17.5).
+  - Vision 분석 결과가 본문에 반영된다(텍스트-only와 구분 가능, AC-17.2).
+  - 사진 전송/분석 실패 시 텍스트 입력만으로 graceful 폴백 + 한국어 안내(AC-17.3).
+  - 확신할 수 없는 디테일은 단정하지 않는다(환각 억제, AC-2.2).
+- **Implementation Notes**: `server/config.ts`에 Vision 모델/이미지 제약. `buildPrompt.ts`에 사진 반영 + 환각 억제 지시. 모델 ID·이미지 한도는 `claude-api` 레퍼런스 확인.
+- **Out of Scope**: 인터리브 결과 구조(7.3).
+- **Priority**: Must
+
+### Story 7.3 — 사진-텍스트 인터리브 결과 (순서형 blocks)
+- **User Story**: 사용자로서, 결과가 네이버에 그대로 붙일 수 있게 "사진→글→사진→글" 순서로 나오길 원한다. 편집 수고를 줄이기 위해서다.
+- **Acceptance Criteria** (PRD FR-18)
+  - `DraftResult`에 순서형 `blocks` 배열을 **비파괴 확장**으로 추가(photo: index+caption / text: content).
+  - 결과에 업로드 순서를 따르는 ordered blocks가 포함되고(AC-18.1), 각 사진 뒤에 정합 텍스트가 온다(AC-18.2).
+  - 결과 화면이 blocks를 사진-텍스트 교차로 렌더한다(AC-18.3).
+  - 복사 시 네이버 붙여넣기 순서(사진 위치 마커 포함)가 보존된다(AC-18.4).
+  - 기존 titles/tags/revisionGuide 계약 유지(AC-18.5).
+- **Implementation Notes**: `types/index.ts` DraftResult 확장 + `parseResponse.ts` blocks 파싱. `ResultView.tsx`에 blocks 렌더. 복사(Story 3.3) 확장.
+- **Out of Scope**: 결제 게이트(Epic 8).
+- **Priority**: Must
+
+### Story 7.4 — 프로필+Vision 결합 첫 글 자동 생성 (무료 데모)
+- **User Story**: 가게 운영자로서, 저장된 프로필과 올린 사진만으로 첫 글이 자동으로 나오길 원한다. 손쉽게 가치를 체감하기 위해서다.
+- **Acceptance Criteria** (PRD §1 2단계·FR-16/17/18)
+  - 저장 프로필(Epic 6) + 사진 Vision 분석(7.2)을 결합해 첫 글을 자동 생성한다.
+  - Phase 2는 무로그인·무제한 데모로 동작한다(결제 게이트 없음).
+  - FR-15 피드백으로 "Vision 글이 텍스트-only 대비 나은가"를 측정한다(가치 검증 게이트).
+- **Implementation Notes**: Epic 6.2(프로필 결합)와 7.2(Vision)의 buildPrompt 합류 지점 통합. **이 Story 종료가 Phase 2 가치 검증 게이트** — 여기서 가치 미검증 시 Epic 8 미착수.
+- **Out of Scope**: 계정·결제(Epic 8).
+- **Priority**: Must
+
+---
+
+# Epic 8 — 계정 & 결제 *(신규 v3.0 · Phase 3 · 가치 검증 후)*
+
+무료 첫 글 게이트, 계정 기반 식별·메터링, PG 결제. v3.0에서 새로 들어오는 가장 무거운 인프라(NFR-9/11). **Phase 2 가치 검증(Story 7.4) 통과 후 착수.**
+
+### Story 8.1 — 계정 / 식별 (비밀번호리스 인증)
+- **User Story**: 운영자로서, 누가 무료를 썼고 누가 결제했는지 식별하고 싶다. 무료/유료를 구분해 운영하기 위해서다.
+- **Acceptance Criteria** (PRD FR-19 AC-19.4·NFR-9)
+  - 이메일 매직링크 또는 소셜 로그인으로 가입/로그인할 수 있다.
+  - 사용자 식별자가 서버에 저장된다.
+  - 기존 localStorage 프로필을 계정 귀속으로 마이그레이션한다(FR-16 AC-16.5).
+- **Implementation Notes**: 서버 저장소 도입(NFR-9). 비밀번호리스 우선. 세션/토큰 관리.
+- **Out of Scope**: 결제(8.3).
+- **Priority**: Must
+
+### Story 8.2 — 무료 첫 글 게이트 (계정 귀속 메터링)
+- **User Story**: 운영자로서, 첫 글은 무료로 주되 그 다음부터는 결제하게 하고 싶다. 가치를 보여주고 전환하기 위해서다.
+- **Acceptance Criteria** (PRD FR-19)
+  - 무료 미사용 사용자는 첫 글을 무료로 1회 생성한다(AC-19.1).
+  - 무료 소진 후 추가 생성 시 결제 유도 화면을 노출한다(AC-19.2).
+  - 무료 카운트는 계정 귀속으로 **서버에서 강제**된다 — 클라이언트 우회 불가(AC-19.3).
+- **Implementation Notes**: 메터링은 서버 측. 익명 localStorage 게이트 미채택(우회 가능).
+- **Out of Scope**: 실제 결제 처리(8.3).
+- **Priority**: Must
+
+### Story 8.3 — 결제 & 사용량 해제 (PG)
+- **User Story**: 사용자로서, 결제하면 막힘 없이 계속 글을 생성하고 싶다. 도구를 본격적으로 쓰기 위해서다.
+- **Acceptance Criteria** (PRD FR-20·NFR-11)
+  - 결제 완료 시 생성 제한이 해제된다(무제한 또는 충전 횟수, AC-20.1).
+  - 결제/구독 상태가 서버에서 검증된다(AC-20.2).
+  - 카드·민감 결제정보는 자체 서버에 저장하지 않는다(PG 위임, AC-20.3·NFR-11).
+  - 결제 실패/취소/환불 경로가 한국어로 처리된다(AC-20.4).
+- **Implementation Notes**: PG = 토스페이먼츠(또는 동급). PG 시크릿은 서버 환경변수. 웹훅으로 결제 상태 동기화 권장.
+- **Out of Scope**: 정산·세금계산서·쿠폰 등 운영 기능(후속).
+- **Priority**: Must
+
+---
+
 # MVP 구현 순서 추천
 
 > 원칙: **눈에 보이는 골격 → Mock으로 전체 흐름 완성 → 실제 AI 교체 → 안전장치로 마감**.
@@ -302,9 +420,26 @@ Epic 3에서 만든 Mock을 실제 Claude 생성으로 교체한다. 결과 타�
 `5.1 규제 차단 → 5.2 과장/효능 회피 → 5.3 비보장 안내 확정`
 > 생성이 실제로 동작한 뒤에 가드레일을 씌워야 차단·회피를 진짜로 검증할 수 있다.
 
-### 우선순위 요약
-- **반드시 (Must)**: 1.1, 1.2, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3
-- **권장 (Should)**: 1.3, 2.4, 2.5, 3.4, 3.5
-- **선택 (Could)**: (현재 MVP 범위 내 없음 — 추가 유형·고급 SEO는 Post-MVP)
+## v3.0 추가 단계 — 프로필 · Vision · 결제
 
-> ✅ PRD v2.1에서 §12 Open Questions(Q1~Q10)는 모두 확정됐고, 본 백로그(v2.1)에 반영 완료: 로컬 우선·비전 미사용·사진 제약(5/5/20)·유형별 필수값·Hard/Soft 가드레일 분리·모델 파라미터(`claude-sonnet-4-6`/8192)·결과 길이 목표·신규 피드백(3.5). 추가 가정 없음.
+> 핵심 판단: **Epic 5(가드레일) 먼저 닫고 → Vision+프로필(가치) → 결제(수익) 마지막.** Vision으로 글이 풍부해질수록 가드레일 노출 면적이 커지고, 결제는 가장 무거운 인프라라 가치 검증 후에 붙인다. (PRD §13과 동일.)
+
+**6단계 — 가게 프로필 (Epic 6) — Phase 2**
+`6.1 프로필 입력·저장(localStorage) → 6.2 자동 로드·프리필`
+> Epic 5와 **병행 가능**(가드레일=server/guardrails, 프로필=client+localStorage로 충돌 거의 없음). Vision 첫 글의 입력이 되므로 Epic 7보다 선행.
+
+**7단계 — Vision 분석 & 인터리브 결과 (Epic 7) — Phase 2**
+`7.1 사진 전송+고지 → 7.2 Vision 호출·본문 반영 → 7.3 인터리브 blocks → 7.4 프로필+Vision 첫 글(무료 데모)`
+> Epic 5 **완료 후** 시작 권장(생성 파이프라인 동시 수정 회피). **7.4 종료 = Phase 2 가치 검증 게이트** — Vision 글이 텍스트-only 대비 확실히 낫다는 게 FR-15 피드백으로 확인돼야 Epic 8로 넘어간다.
+
+**8단계 — 계정 & 결제 (Epic 8) — Phase 3 (가치 검증 후)**
+`8.1 계정/식별 → 8.2 무료 게이트(계정 메터링) → 8.3 결제(PG)`
+> 가장 무거운 인프라(계정·서버 메터링·PG). 가치가 증명된 뒤에만 착수해 매몰비용 리스크를 줄인다.
+
+### 우선순위 요약
+- **Phase 1 (기존 MVP) Must**: 1.1, 1.2, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3
+- **Phase 1 Should**: 1.3, 2.4, 2.5, 3.4, 3.5
+- **Phase 2 (v3.0 가치) Must**: 6.1, 6.2, 7.1, 7.2, 7.3, 7.4
+- **Phase 3 (v3.0 수익) Must**: 8.1, 8.2, 8.3 *(단, Phase 2 가치 검증 통과 시에만 착수)*
+
+> ✅ v3.0 반영 완료: Vision 도입(비전 미사용 철회)·사진-텍스트 인터리브(순서형 blocks)·가게 프로필(localStorage)·무료 게이트(계정 귀속 메터링)·결제(토스 PG). 구현 순서는 Epic 5 → 6 → 7 → (가치 게이트) → 8.

@@ -12,12 +12,12 @@ export interface BlogTypeOption {
 export const BLOG_TYPES: BlogTypeOption[] = [
   {
     value: "restaurant",
-    label: "맛집/카페 리뷰",
-    description: "방문한 음식점·카페 후기 초안을 만듭니다.",
+    label: "맛집·카페 후기",
+    description: "다녀간 손님 후기처럼 따뜻하고 자연스러운 글을 만들어 드려요.",
   },
   {
     value: "product",
-    label: "제품 리뷰/홍보",
-    description: "사용한 제품의 리뷰·홍보 글 초안을 만듭니다.",
+    label: "제품 홍보",
+    description: "팔고 싶은 제품이 사고 싶어지는 글로 완성됩니다.",
   },
 ];

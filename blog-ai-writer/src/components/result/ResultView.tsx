@@ -32,7 +32,7 @@ export default function ResultView({ result, warnings, imageUrls }: ResultViewPr
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>본문 초안</h2>
+        <h2 className={styles.heading}>완성된 글</h2>
         <BodyDraft body={result.body} />
       </section>
 

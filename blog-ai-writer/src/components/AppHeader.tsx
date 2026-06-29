@@ -22,8 +22,8 @@ export default function AppHeader() {
           </svg>
         </span>
         <span className={styles.titles}>
-          <span className={styles.name}>블로그 초안 스튜디오</span>
-          <span className={styles.tagline}>네이버 블로그 AI 글쓰기</span>
+          <span className={styles.name}>블로그 글쓰기 도우미</span>
+          <span className={styles.tagline}>사장님을 위한 5분 블로그</span>
         </span>
       </div>
     </header>

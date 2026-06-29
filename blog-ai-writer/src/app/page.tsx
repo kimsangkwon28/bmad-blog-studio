@@ -174,7 +174,7 @@ export default function Home() {
       });
       if (!res.ok) {
         const e = await res.json().catch(() => null);
-        throw new Error(e?.error?.message ?? "생성에 실패했습니다.");
+        throw new Error(e?.error?.message ?? "글을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
       }
       const data = await res.json();
       // 응답 형태 방어(200이어도 본문이 망가졌을 수 있음) → 결과 화면 렌더 전 검증.
@@ -184,7 +184,7 @@ export default function Home() {
         data.result.titles.length !== 3 ||
         typeof data.result.body !== "string"
       ) {
-        throw new Error("생성 결과를 불러오지 못했습니다. 다시 시도해 주세요.");
+        throw new Error("글을 불러오지 못했어요. 다시 시도해 주세요.");
       }
       setResult(data.result as DraftResult);
       // warnings는 optional(비파괴 확장). 없으면 빈 배열.
@@ -192,7 +192,7 @@ export default function Home() {
       setScreen("result");
     } catch (e) {
       setErrorMessage(
-        e instanceof Error ? e.message : "생성에 실패했습니다.",
+        e instanceof Error ? e.message : "글을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
       );
       setScreen("error");
     } finally {
@@ -205,13 +205,13 @@ export default function Home() {
 
   return (
     <main className={styles.main}>
-      <h1 className={styles.title}>네이버 블로그 AI 글쓰기 도구</h1>
+      <h1 className={styles.title}>네이버 블로그, 이제 5분이면 완성됩니다</h1>
       <p className={styles.subtitle}>
-        맛집/카페 리뷰와 제품 리뷰·홍보 글의 <strong>초안</strong>을 빠르게
-        만들어 드립니다.
+        사진과 가게 정보만 입력하면 — <strong>전문가가 쓴 것 같은</strong> 블로그
+        글이 완성됩니다.
       </p>
 
-      {/* 면책·비보장 안내는 layout.tsx의 DisclaimerBanner가 전 화면 고정 노출(Story 1.3). */}
+      {/* 면책·비보장 안내는 layout.tsx의 DisclaimerBanner가 하단에 작게 고정 노출. */}
 
       {screen === "select" && (
         <TypeSelector onSelect={handleSelect} selected={blogType} />
@@ -263,7 +263,7 @@ export default function Home() {
       {screen === "loading" && (
         <section className={styles.loading} aria-live="polite">
           <span className={styles.spinner} aria-hidden="true" />
-          <p>초안을 생성하고 있어요...</p>
+          <p>글을 만들고 있어요. 잠시만 기다려 주세요...</p>
         </section>
       )}
 
@@ -277,21 +277,21 @@ export default function Home() {
               onClick={handleGenerate}
               disabled={isLoading}
             >
-              재생성
+              다시 만들기
             </button>
             <button
               type="button"
               className={styles.secondaryAction}
               onClick={() => setScreen("form")}
             >
-              입력 수정
+              내용 고치기
             </button>
             <button
               type="button"
               className={styles.secondaryAction}
               onClick={() => setScreen("select")}
             >
-              유형 바꾸기
+              다른 글 쓰기
             </button>
           </div>
         </section>
@@ -300,7 +300,7 @@ export default function Home() {
       {screen === "error" && (
         <section className={styles.errorBox} aria-live="polite">
           <p className={styles.errorText}>
-            {errorMessage ?? "생성에 실패했습니다."}
+            {errorMessage ?? "글을 만들지 못했어요. 잠시 후 다시 시도해 주세요."}
           </p>
           <div className={styles.resultActions}>
             <button
@@ -316,7 +316,7 @@ export default function Home() {
               className={styles.secondaryAction}
               onClick={() => setScreen("form")}
             >
-              입력 수정
+              내용 고치기
             </button>
           </div>
         </section>

@@ -31,11 +31,11 @@ export default function GenerateButton({
           <path d="M17 19h4" />
           <path d="M9.5 9.5 4 20l10.5-5.5L20 4Z" />
         </svg>
-        초안 생성하기
+        블로그 글 만들기
       </button>
       {disabled && missing.length > 0 && (
         <p className={styles.hint}>
-          {missing.join(" · ")}을(를) 입력하면 생성할 수 있습니다.
+          {missing.join(" · ")}을(를) 입력하면 글을 만들 수 있어요.
         </p>
       )}
     </div>
